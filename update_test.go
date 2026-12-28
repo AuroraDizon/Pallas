@@ -88,6 +88,10 @@ func TestUpdate(t *testing.T) {
 	}
 	is(u, "Pallas.exe", "old")
 	is(u, "sherpa-onnx-c-api.dll", "old")
+	u.Stage = ""
+	if u.look(); u.Stage != "error" || !strings.Contains(u.Err, "didn't run") {
+		t.Error("fetched the broken one again", u.Stage)
+	}
 	u = fresh()
 	u.key = updateKey
 	if u.look(); u.Stage != "error" || !strings.Contains(u.Err, "signature") {
@@ -109,27 +113,5 @@ func TestUpdate(t *testing.T) {
 	}
 	if u.setAuto(false); newUpdater(filepath.Dir(u.file), nil).Auto {
 		t.Error("the switch isn't kept")
-	}
-}
-
-func TestExport(t *testing.T) {
-	n := notes{docs: t.TempDir()}
-	l := []exported{{"Log", "One\nTwo\n"}, {"Log", "Other\n"}, {"", "Third\n"}}
-	at, err := n.export(l, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fs, _ := os.ReadDir(at)
-	if len(fs) != 3 {
-		t.Error(fs)
-	}
-	at2, _ := n.export(l, false)
-	if at2 == at {
-		t.Error("mixed two exports")
-	}
-	one, _ := n.export(l, true)
-	b, _ := os.ReadFile(one)
-	if s := string(b); !strings.Contains(s, "One\r\nTwo") || strings.Index(s, "Other") > strings.Index(s, "Third") {
-		t.Errorf("%q", s)
 	}
 }

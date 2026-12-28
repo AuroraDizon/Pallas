@@ -6,12 +6,13 @@
 - `learn.go` "My words"; `who.go` who is talking; `words.go` "new line" and "new paragraph"; `notes.go` notes, in `%AppData%\Pallas\notes`, their recordings in `sounds` beside it, and exporting
 - `reader.go` the voices that read aloud (Kokoro, 366 MB, fetched when asked for); `say.go` serving them, with the time of each word, which comes from Pallas listening to its own voice
 - `update.go` new versions: fetched quietly, checked against a signed list, put in place when Pallas is closed; `tools/signrelease` signs one (the private key is never in this folder)
+- `export.go` notes as text, Word and PDF; `print/` the letters of the PDF
 - `audio.c`, `audio.go` microphone and sound files, through miniaudio
-- `web/` the window (`player.js` plays recordings and voices along with the text); its layout and dial come from Europa. `tools/pallas.py` and `tools/belt.py` draw the asteroid, the rocks and the icon
+- `web/` the window (`player.js` plays recordings and voices along with the text, `theme.js` the colors); its layout and dial come from Europa. `tools/pallas.py` and `tools/belt.py` draw the asteroid, the rocks and the icon
 
 Build (Go, and a C compiler for Windows such as mingw-w64):
 
-    python3 tools/winres.py pallas.ico 0.2.0        # after changing the icon or version
+    python3 tools/winres.py pallas.ico 0.3.0        # after changing the icon or version
     CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" -o Pallas.exe .
 
 `sherpa-onnx-c-api.dll` and `onnxruntime.dll` from the Go module `sherpa-onnx-go-windows` go beside it.

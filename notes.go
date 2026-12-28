@@ -1,6 +1,6 @@
 package main
 
-// What was dictated: one small file per note, and text copies in Documents.
+// What was dictated: one small file per note, with its recording if it came from one.
 
 import (
 	"encoding/json"
@@ -11,7 +11,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 )
 
 type note struct {
@@ -76,83 +75,6 @@ func writeWhole(at string, b []byte) error {
 		os.Remove(f.Name())
 	}
 	return err
-}
-
-var badName = regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]+`)
-var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)`)
-
-// saveText writes Documents\Pallas\title.txt, beside an older one rather than over it.
-func (n notes) saveText(title, text string) (string, error) {
-	name := strings.Trim(badName.ReplaceAllString(title, " "), " .")
-	if r := []rune(name); len(r) > 80 {
-		name = strings.TrimSpace(string(r[:80]))
-	}
-	if name == "" || reserved.MatchString(name) {
-		name = strings.TrimSpace("Dictation " + name)
-	}
-	if err := os.MkdirAll(n.docs, 0o755); err != nil {
-		return "", err
-	}
-	b := []byte(strings.ReplaceAll(text, "\n", "\r\n"))
-	for i := 1; ; i++ {
-		at := filepath.Join(n.docs, name+".txt")
-		if i > 1 {
-			at = filepath.Join(n.docs, fmt.Sprintf("%s (%d).txt", name, i))
-		}
-		f, err := os.OpenFile(at, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
-		if os.IsExist(err) {
-			if old, e := os.ReadFile(at); e == nil && string(old) == string(b) {
-				return at, nil
-			}
-			continue
-		}
-		if err != nil {
-			return "", err
-		}
-		_, err = f.Write(b)
-		if e := f.Close(); err == nil {
-			err = e
-		}
-		return at, err
-	}
-}
-
-type exported struct{ Title, Text string }
-
-// export writes several notes at once: each its own file in a new folder, or one after the other in
-// a single file.
-func (n notes) export(l []exported, one bool) (string, error) {
-	name := "Pallas export " + time.Now().Format("2006-01-02 15.04")
-	if one {
-		var b strings.Builder
-		for i, v := range l {
-			if i > 0 {
-				b.WriteString("\n\n\n")
-			}
-			b.WriteString(v.Title + "\n" + strings.Repeat("-", min(len([]rune(v.Title)), 60)) + "\n\n" + strings.TrimSpace(v.Text) + "\n")
-		}
-		return n.saveText(name, b.String())
-	}
-	at := filepath.Join(n.docs, name)
-	for i := 2; ; i++ {
-		if err := os.MkdirAll(n.docs, 0o755); err != nil {
-			return "", err
-		}
-		err := os.Mkdir(at, 0o755)
-		if err == nil {
-			break
-		}
-		if !os.IsExist(err) {
-			return "", err
-		}
-		at = filepath.Join(n.docs, fmt.Sprintf("%s (%d)", name, i))
-	}
-	for _, v := range l {
-		if _, err := (notes{docs: at}).saveText(v.Title, v.Text); err != nil {
-			return at, err
-		}
-	}
-	return at, nil
 }
 
 // A recording is kept beside its note, with the time of every word, so it can be played along with

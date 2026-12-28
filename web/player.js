@@ -42,7 +42,7 @@ export function sentences(s, labels = []) {
       let n = rest.indexOf('\n'); n = n < 0 ? rest.length : n + 1;
       if (n > 320) { const cut = Math.max(...[', ', '; ', ': ', ' \u2013 ', '\u2014'].map(c => rest.lastIndexOf(c, 300))); n = cut > 80 ? cut + 1 : Math.max(rest.lastIndexOf(' ', 300), 1); if (n < 80) n = 300; }
       let part = rest.slice(0, n), start = at; const l = labels.find(l => part.startsWith(l) && (!start || s[start - 1] === '\n')); if (l) { start += l.length; part = part.slice(l.length); }
-      const lead = part.length - part.trimStart().length; part = part.trim(); if (/[\p{L}\p{N}]/u.test(part)) out.push({at: start + lead, to: start + lead + part.length, text: part});
+      const lead = part.length - part.trimStart().length; part = part.trim(); const was = out[out.length - 1]; if (was && was.text.length < 28 && /[\p{L}\p{N}]/u.test(part) && !s.slice(was.at, start + lead).includes('\n')) { was.to = start + lead + part.length; was.text = s.slice(was.at, was.to); } else if (/[\p{L}\p{N}]/u.test(part)) out.push({at: start + lead, to: start + lead + part.length, text: part});
       at += n; rest = rest.slice(n);
     }
   }
@@ -91,13 +91,13 @@ export function player({$, text, plain, labels, bars, ring, toast, state, voices
     if (upTo !== undefined) { const l = list[list.length - 1]; if (l.to > upTo) { l.text = s.slice(l.at, upTo).trim() || l.text; l.to = l.at + l.text.length; } } if (list[0].at < at) { const k = s.slice(at, list[0].to).trimStart(); if (/[\p{L}\p{N}]/u.test(k)) list[0] = {at: list[0].to - k.length, to: list[0].to, text: k}; }
     mode = 'voice'; paused = false; n = 0; face(); tick(); say();
   }
-  async function say() {
+  async function say(gap = 0) {
     const mine = ++turn; drop(); forget(n); paint('now', -1); cur = -1; words = []; who = voices().name($('pv').value); face(); let x;
     try { x = await get(n); } catch (e) { if (turn === mine && mode) { close(); toast('The voice stopped: ' + e.message); } return; }
     get(n + 1)?.catch(() => {}); get(n + 2)?.catch(() => {}); if (turn !== mine || !mode) return;
     place(list[n]); const q = list[n]; dur = x.b.duration; words = wordsOf(q.text).map(w => ({...w, at: w.at + q.at, to: w.to + q.at}));
     if (x.w.length) lineUp(words, x.w); else { const all = q.text.length; for (const w of words) w.t = .05 + (dur - .3) * (w.at - q.at) / all; }
-    follow(paint('sentence', q.at, q.to)); node = ctx.createBufferSource(); node.buffer = x.b; node.connect(tap); node.onended = () => { if (turn !== mine) return; if (++n < list.length) say(); else close(); }; begun = ctx.currentTime; node.start(); if (paused) ctx.suspend(); face();
+    follow(paint('sentence', q.at, q.to)); node = ctx.createBufferSource(); node.buffer = x.b; node.connect(tap); node.onended = () => { if (turn !== mine) return; if (++n < list.length) say(plain().slice(q.to, list[n].at).includes('\n') ? .55 : .22); else close(); }; begun = ctx.currentTime + gap; node.start(begun); if (paused) ctx.suspend(); face();
   }
   // edited while reading: find the sentence again nearby
   function place(q) { if (!shifted) return; const s = plain(); let best = -1; for (let i = s.indexOf(q.text); i >= 0; i = s.indexOf(q.text, i + 1)) if (best < 0 || Math.abs(i - q.at) < Math.abs(best - q.at)) best = i; if (best >= 0) { const d = best - q.at; for (const k of list) if (k.at >= q.at) { k.at += d; k.to += d; } } }

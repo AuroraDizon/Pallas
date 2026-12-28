@@ -363,31 +363,17 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, p string) {
 		}
 		defer f.Close()
 		http.ServeContent(w, r, filepath.Base(at), time.Time{}, f)
-	case p == "/_save" && post:
-		var v struct{ Title, Text string }
-		if json.NewDecoder(io.LimitReader(r.Body, 64<<20)).Decode(&v) != nil {
-			http.Error(w, "unreadable", 400)
-			return
-		}
-		at, err := a.notes.saveText(v.Title, v.Text)
-		if err != nil {
-			fail(w, err)
-			return
-		}
-		a.mu.Lock()
-		a.lastSaved = at
-		a.mu.Unlock()
-		reply(w, map[string]string{"name": filepath.Base(at)})
 	case p == "/_export" && post:
 		var v struct {
 			Notes []exported
+			Kind  string
 			One   bool
 		}
 		if json.NewDecoder(io.LimitReader(r.Body, 256<<20)).Decode(&v) != nil || len(v.Notes) == 0 {
 			http.Error(w, "unreadable", 400)
 			return
 		}
-		at, err := a.notes.export(v.Notes, v.One)
+		at, err := a.notes.export(v.Notes, v.Kind, v.One)
 		if err != nil {
 			fail(w, err)
 			return

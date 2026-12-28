@@ -13,7 +13,8 @@
   <section id="panel" aria-live="off">
     <div id="write" class="page">
       <header><input id="title" type="text" placeholder="Untitled" aria-label="Title" spellcheck="false" maxlength="160"></header>
-      <div id="tools"><button class="btn" id="play" hidden>Play recording</button><button class="btn" id="read">Read aloud</button><button class="btn" id="look">Find</button><i></i><button class="btn" id="copy">Copy</button><button class="btn" id="save">Save as text</button></div>
+      <div id="tools"><button class="btn" id="play" hidden>Play recording</button><button class="btn" id="read">Read aloud</button><button class="btn" id="look">Find</button><i></i><button class="btn" id="copy">Copy</button><button class="btn" id="save" aria-haspopup="menu">Save as…</button></div>
+      <div id="kinds" role="menu" hidden><button role="menuitem" data-k="docx">Word document</button><button role="menuitem" data-k="pdf">PDF</button><button role="menuitem" data-k="txt">Plain text</button></div>
       <form id="finder" hidden><input id="fq" type="search" placeholder="Find in this note" aria-label="Find in this note" autocomplete="off"><span id="fn"></span><button type="button" class="icon" id="fup" aria-label="Previous" title="Previous (Shift Enter)"></button><button class="icon" id="fdown" aria-label="Next" title="Next (Enter)"></button><button type="button" class="icon" id="fx" aria-label="Close" title="Close (Esc)"></button></form>
       <div id="people" hidden></div>
       <div id="scroll"><div id="text" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Your text" spellcheck="true"></div></div>
@@ -21,12 +22,13 @@
       <footer><span id="count"></span><label class="sw" title="Starts a new paragraph with a name whenever somebody else speaks"><input type="checkbox" id="who"><i></i>Tell voices apart</label><select id="many" aria-label="How many people"><option value="0">Any number</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option></select></footer>
       <div id="wake" hidden></div>
     </div>
-    <div id="notes" class="page" hidden><header><h1>Notes</h1></header><div class="in"><input id="find" type="search" placeholder="Search everything you’ve written down" aria-label="Search everything you’ve written down"><div id="pick"><label><input type="checkbox" id="all"> <span id="alln">Select all</span></label><i></i><button class="btn" id="exmany">Export as files</button><button class="btn" id="exone">Export as one file</button></div><div id="list"></div></div></div>
+    <div id="notes" class="page" hidden><header><h1>Notes</h1></header><div class="in"><input id="find" type="search" placeholder="Search everything you’ve written down" aria-label="Search everything you’ve written down"><div id="pick"><label><input type="checkbox" id="all"> <span id="alln">Select all</span></label><i></i><select id="kind" aria-label="Kind of file"><option value="docx">Word</option><option value="pdf">PDF</option><option value="txt">Plain text</option></select><button class="btn" id="exmany">Export as files</button><button class="btn" id="exone">Export as one file</button></div><div id="list"></div></div></div>
     <div id="words" class="page" hidden><header><h1>My words</h1></header><div class="in">
       <p>Names and unusual words. Pallas can’t guess a word it never met, but it can remember what it wrote instead, and correct that every time.</p>
       <form id="addword"><input id="neww" type="text" placeholder="The word, spelled your way" aria-label="The word, spelled your way" spellcheck="false" maxlength="80" autocomplete="off"><button class="btn main">Add</button></form>
       <div id="wlist"></div></div></div>
     <div id="settings" class="page" hidden><header><h1>Settings</h1></header><div class="in">
+      <h2>Themes</h2><div id="looks"></div>
       <h2>Microphone</h2><select id="mic" aria-label="Microphone"></select><button class="link" id="privacy">Windows’ microphone settings</button>
       <h2>Reading aloud</h2><p id="voicenote"></p><div id="voices"></div>
       <h2>Text size</h2><div class="seg" id="size"><button data-v="16">Small</button><button data-v="18.5">Medium</button><button data-v="22">Large</button></div>

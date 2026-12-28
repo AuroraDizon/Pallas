@@ -1,15 +1,16 @@
 import {belt} from './belt.js';
 import {dial, bars, icon, clock} from './dial.js';
 import {player} from './player.js';
+import {look, mix} from './theme.js';
 
-const VERSION = '0.2.0', $ = id => document.getElementById(id), text = $('text'), body = document.body;
+const VERSION = '0.3.0', $ = id => document.getElementById(id), text = $('text'), body = document.body;
 const make = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s !== undefined) e.textContent = s; return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('pallas.' + k); localStorage.setItem('pallas.' + k, v); } catch { return null; } };
 const send = (path, method = 'POST', data) => fetch(path, {method, body: data === undefined ? undefined : data instanceof Blob || data instanceof ArrayBuffer ? data : JSON.stringify(data)});
 
 let phase = '', notes = [], note, words = [], busy = '' /* '', 'talk', 'ending', 'file', 'say' */, begun = 0, total = 0, sub = '', queue = [], tail = null, spans = new Map(), saving, page = 'write';
 
-belt($('belt'));
+const sky = belt($('belt'));
 const ring = dial($('dial'), k => ({new: () => fresh(true), talk: toggle, open: () => idle() && $('file').click()})[k]());
 const light = bars($('bars'));
 
@@ -43,7 +44,10 @@ $('scroll').addEventListener('mousedown', e => { if (e.target === $('scroll')) {
 addEventListener('pagehide', () => { if (saving && note && !blank(note)) navigator.sendBeacon ? fetch('/_notes', {method: 'PUT', body: JSON.stringify(note), keepalive: note.text.length < 60000}) : 0; });
 async function copy() { try { await navigator.clipboard.writeText(plain().trim()); toast('Copied.'); } catch { toast('Windows didn’t allow copying. Select the text and press Ctrl C.'); } }
 $('copy').onclick = copy;
-$('save').onclick = async () => { const r = await send('/_save', 'POST', {title: nameOf(note), text: plain().trim() + '\n'}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
+const kinds = $('kinds'); $('save').onclick = () => { kinds.hidden = !kinds.hidden; if (!kinds.hidden) kinds.firstChild.focus(); }; const shut = back => { if (!kinds.hidden) { kinds.hidden = true; if (back) $('save').focus(); } };
+document.addEventListener('mousedown', e => { if (!kinds.contains(e.target) && e.target !== $('save')) shut(); }); kinds.onkeydown = e => { const l = [...kinds.children], i = l.indexOf(document.activeElement); if (e.key === 'Escape') shut(true); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } };
+const forFile = n => ({title: nameOf(n), text: n.text.trim(), who: [...Array.from(speakers(n.text), k => 'Speaker ' + k), ...Object.values(n.names || {}).filter(Boolean)]});
+kinds.onclick = async e => { const kind = e.target.dataset.k; if (!kind) return; shut(true); flush(); const r = await send('/_export', 'POST', {kind, notes: [{...forFile(note), text: plain().trim()}]}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
 
 // ---- searching
 const fold = s => { let o = ''; for (const c of s) { const k = c.normalize('NFD')[0].toLowerCase(); o += k.length === c.length ? k : c; } return o.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"'); };
@@ -58,7 +62,8 @@ function find(n, q) { // the whole phrase counts most, then all of its words
 const picked = new Set(); let shown = [];
 function pickBar() { for (const n of picked) if (!notes.includes(n)) picked.delete(n); const here = shown.filter(n => picked.has(n)).length, k = picked.size, full = shown.length && here === shown.length; $('pick').hidden = !notes.length; $('all').checked = !!full; $('all').indeterminate = !!here && !full; $('all').disabled = !shown.length; $('alln').textContent = k ? `${k} selected` : $('find').value.trim() ? 'Select all found' : 'Select all'; $('exmany').disabled = $('exone').disabled = !k; }
 $('all').onchange = () => { const full = shown.every(n => picked.has(n)); for (const n of shown) full ? picked.delete(n) : picked.add(n); listNotes(); };
-async function exportThem(one) { flush(); const l = notes.filter(n => picked.has(n)).sort((a, b) => a.created - b.created), r = await send('/_export', 'POST', {one, notes: l.map(n => ({title: nameOf(n), text: n.text.trim() + '\n'}))}); if (!r.ok) return toast('It couldn’t be exported: ' + await r.text()); toast(`${l.length === 1 ? 'One note is' : l.length + ' notes are'} in Documents › Pallas › “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); picked.clear(); listNotes(); }
+async function exportThem(one) { flush(); const l = notes.filter(n => picked.has(n)).sort((a, b) => a.created - b.created), r = await send('/_export', 'POST', {one, kind: $('kind').value, notes: l.map(forFile)}); if (!r.ok) return toast('It couldn’t be exported: ' + await r.text()); toast(`${l.length === 1 ? 'One note is' : l.length + ' notes are'} in Documents › Pallas › “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); picked.clear(); listNotes(); }
+$('kind').value = keep('kind') || 'docx'; $('kind').onchange = () => keep('kind', $('kind').value);
 $('exmany').onclick = () => exportThem(false); $('exone').onclick = () => exportThem(true);
 function listNotes() {
   const q = $('find').value.trim(), box = $('list'); box.replaceChildren();
@@ -238,6 +243,7 @@ function teach(w, range, q) {
 // ---- settings
 async function micList() { const m = await (await fetch('/_mics')).json(), s = $('mic'), now = keep('mic') || '', all = m.names || []; s.replaceChildren(new Option('Windows’ own choice' + (m.standard ? ` (${m.standard})` : ''), ''), ...all.map(n => new Option(n, n))); if (now && !all.includes(now)) s.append(new Option(now + ' (not connected)', now)); s.value = now; }
 $('mic').onchange = () => keep('mic', $('mic').value); $('privacy').onclick = () => send('/_privacy');
+look({box: $('looks'), make, icon, keep, changed: c => { light.tone(c); const n = parseInt(mix(c.ice, '#8c8c8c', .55).slice(1), 16); sky({night: c.night, rocks: c.rocks, stars: c.stars, haze: [n >> 16, n >> 8 & 255, n & 255].join()}); }});
 function size(v) { document.documentElement.style.setProperty('--size', v + 'px'); for (const b of $('size').children) b.classList.toggle('on', b.dataset.v === v); } size(keep('size') || '18.5'); $('size').onclick = e => { const v = e.target.dataset.v; if (v) { keep('size', v); size(v); } };
 let told = ''; function updates(u) {
   $('auto').checked = u.auto; $('upnow').hidden = u.stage !== 'ready'; $('uplook').hidden = u.stage === 'ready' || u.stage === 'getting'; $('uplook').disabled = u.stage === 'looking';

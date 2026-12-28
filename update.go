@@ -46,6 +46,7 @@ type updater struct {
 	mu    sync.Mutex
 	file  string // the switch, kept in the notes' folder
 	home  string // where Pallas.exe is
+	bad   string // where the version that didn't run here is kept
 	key   string
 	api   string
 	tell  func()
@@ -59,7 +60,7 @@ type updater struct {
 }
 
 func newUpdater(dir string, tell func()) *updater {
-	u := &updater{file: filepath.Join(dir, "settings.json"), key: updateKey, api: releasesAPI, tell: tell, Auto: true}
+	u := &updater{file: filepath.Join(dir, "settings.json"), bad: filepath.Join(dir, "update-failed"), key: updateKey, api: releasesAPI, tell: tell, Auto: true}
 	if tryAPI != "" {
 		u.api, u.key = tryAPI, tryKey
 	}
@@ -100,10 +101,10 @@ func (u *updater) set(stage, err string, pct int) {
 }
 
 // watch looks for a new version soon after Pallas is opened, and twice a day while it stays open.
-func (u *updater) watch() {
+func (u *updater) watch(own bool) {
 	time.Sleep(8 * time.Second)
 	u.clean()
-	for {
+	for own {
 		u.mu.Lock()
 		on := u.Auto
 		u.mu.Unlock()
@@ -217,6 +218,9 @@ func (u *updater) get() error {
 		}
 	}
 	version := strings.TrimPrefix(rel.Tag, "v")
+	if b, err := os.ReadFile(u.bad); err == nil && string(b) == version {
+		return errors.New("Pallas " + version + " didn't run on this PC, so Pallas waits for the version after it.")
+	}
 	if url[updateList] == "" || url[updateList+".sig"] == "" {
 		return errors.New("Pallas " + version + " is out, but it can't be installed from here. Get it from GitHub.")
 	}
@@ -367,7 +371,8 @@ func (u *updater) install() error {
 	quiet(c)
 	if err := c.Run(); err != nil {
 		back()
-		return fmt.Errorf("the new version doesn't run here (%w)", err)
+		os.WriteFile(u.bad, []byte(u.To), 0o600)
+		return errors.New("The new one doesn't run on this PC. Pallas will wait for the version after it.")
 	}
 	return nil
 }

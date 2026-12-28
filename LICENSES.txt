@@ -9,6 +9,7 @@ What Pallas is made with
 - Pallas itself: MIT License, Copyright (c) 2026 Solless
 - miniaudio, by David Reid: public domain or MIT No Attribution
 - Go and golang.org/x/sys, by the Go Authors: BSD 3-Clause License
+- fpdf, by its authors: MIT License
 - Fonts Marcellus, Inter and Literata: SIL Open Font License 1.1
 
 Downloaded by Pallas at the first start:

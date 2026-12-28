@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var appVersion = "0.2.0"
+var appVersion = "0.3.0"
 
 const firstPort = 47971
 
@@ -101,9 +101,7 @@ func main() {
 	b, _ := json.Marshal(session{a.port, a.token})
 	os.WriteFile(sesFile, b, 0o600)
 	go http.Serve(ln, a)
-	if own {
-		go a.update.watch()
-	}
+	go a.update.watch(own)
 	url := a.ticket()
 	if *noWindow {
 		os.WriteFile(filepath.Join(*dir, "address.txt"), []byte(url), 0o600)

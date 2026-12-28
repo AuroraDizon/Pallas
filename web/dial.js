@@ -17,8 +17,8 @@ export const icon = (n, size = 20) => `<svg class="i" viewBox="-12 -12 24 24" wi
 export function dial(svg, act) {
   const btn = (id, a, r, size, name, pic, cls = '', cap = '') => { const [x, y] = at(a, r); return `<g class="b ${cls}" id="d-${id}" role="button" tabindex="0" aria-label="${name}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${name}</title><circle class="hit" r="${size + 6}"/><circle class="disc" r="${size}"/><circle class="edge" r="${size}"/><g class="g" transform="scale(${(size / 19).toFixed(2)})">${ICONS[pic]}</g>${cap ? `<text class="cap" y="${size + 18}">${cap}</text>` : ''}</g>`; };
   svg.innerHTML = `<defs>
-    <linearGradient id="metal" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".28" stop-color="#c2d8ee" stop-opacity=".55"/><stop offset=".55" stop-color="#3b526b" stop-opacity=".8"/><stop offset=".8" stop-color="#0b1016" stop-opacity=".9"/><stop offset="1" stop-color="#c2d8ee" stop-opacity=".7"/></linearGradient>
-    <radialGradient id="glass" cx=".36" cy=".24" r=".95"><stop offset="0" stop-color="#7f93a8"/><stop offset=".38" stop-color="#2c3b4b"/><stop offset="1" stop-color="#0a0f15"/></radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".28" style="stop-color:var(--ice)" stop-opacity=".55"/><stop offset=".55" style="stop-color:color-mix(in srgb,var(--ice) 42%,var(--night))" stop-opacity=".8"/><stop offset=".8" style="stop-color:var(--night)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--ice)" stop-opacity=".7"/></linearGradient>
+    <radialGradient id="glass" cx=".36" cy=".24" r=".95"><stop offset="0" style="stop-color:color-mix(in srgb,var(--ice) 62%,var(--night))"/><stop offset=".38" style="stop-color:color-mix(in srgb,var(--ice) 24%,var(--night))"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--ice) 4%,var(--night))"/></radialGradient>
     <path id="p-title" d="${arc(205, 335, 266)}"/><path id="p-sub" d="${arc(207, 333, 242)}"/><path id="p-name" d="${arc(150, 30, 146, true)}"/></defs>
     <text class="name" aria-hidden="true"><textPath href="#p-name" startOffset="50%">PALLAS</textPath></text>
     <path class="track" d="${arc(FROM, FROM + SPAN, R)}"/><path id="d-run" class="run" d=""/>
@@ -40,7 +40,7 @@ export function dial(svg, act) {
 
 /** The voice, as fine marks round the ring: low tones at both ends, high ones over the top. */
 export function bars(canvas) {
-  const N = 132, now = new Float32Array(N); let want = null, going = false;
+  const N = 132, tone = {ice: '#c2d8ee', sun: '#ffd7a1'}, now = new Float32Array(N); let want = null, going = false;
   const g = canvas.getContext('2d');
   function draw() {
     const b = canvas.clientWidth, d = Math.min(2, devicePixelRatio || 1); if (canvas.width !== Math.round(b * d)) canvas.width = canvas.height = Math.round(b * d);
@@ -49,11 +49,11 @@ export function bars(canvas) {
       const m = Math.abs(i - (N - 1) / 2) / (N / 2), p = (1 - m) * 23, q = Math.floor(p), v = want ? (want[q] * (1 - p + q) + (want[q + 1] || 0) * (p - q)) ** 1.6 : 0;
       now[i] += v > now[i] ? (v - now[i]) * .55 : (v - now[i]) * .14; if (now[i] > .005) busy = true;
       const a = FROM + 4 + (SPAN - 8) * i / (N - 1), [x, y] = at(a, 215), [u, w] = at(a, 216 + 20 * now[i]);
-      g.globalAlpha = .16 + .75 * Math.min(1, now[i] * 1.6); g.strokeStyle = now[i] > .06 ? '#ffd7a1' : '#c2d8ee'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(u, w); g.stroke();
+      g.globalAlpha = .16 + .75 * Math.min(1, now[i] * 1.6); g.strokeStyle = now[i] > .06 ? tone.sun : tone.ice; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(u, w); g.stroke();
     }
     if (busy) requestAnimationFrame(draw); else going = false;
   }
   const go = () => { if (!going) { going = true; requestAnimationFrame(draw); } };
   addEventListener('resize', go); go();
-  return v => { want = v; go(); };
+  const f = v => { want = v; go(); }; f.tone = t => { Object.assign(tone, t); go(); }; return f;
 }

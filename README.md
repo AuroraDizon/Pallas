@@ -18,12 +18,15 @@ Pallas is named after 2 Pallas, one of the largest bodies in the asteroid belt. 
 - **Reads to you.** Thirteen natural voices, American and British, read a note or just the part you select.
 - **Who is talking.** Pallas can tell voices apart. Give each speaker a name once.
 - **Learns your words.** Teach it names and unusual words, by typing them or by correcting the text.
-- **Finds it again.** Search everything you've written down, and export the notes you choose, or all of them.
+- **Finds it again.** Search everything you've written down, and save the notes you choose, or all of them, as Word, PDF or plain text.
+- **Looks the way you like.** Ten themes, and any color of your own.
 
 | | |
 |---|---|
 | ![A list of notes with a search and matches marked](docs/search.jpg) | ![The voices to choose from](docs/voices.jpg) |
 | **Search** every note at once | **Choose who reads** and listen to each first |
+| ![Pallas in Neptune blue](docs/neptune.jpg) | ![Pallas in Mars red, with the themes in Settings](docs/themes.jpg) |
+| **Ten themes,** each named after a world | **Your own colors,** letters and glass |
 
 ## Get it
 
