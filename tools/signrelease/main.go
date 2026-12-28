@@ -2,7 +2,7 @@
 // (the version and the SHA-256 of each program) and Pallas-update.json.sig (an Ed25519
 // signature of it). The apps only install an update whose list is signed by the key they know.
 //
-//	go run ./tools/signrelease -key update.key -version 0.3.0 -out DIR FILE...
+//	go run ./tools/signrelease -key update.key -version 0.3.1 -out DIR FILE...
 //	go run ./tools/signrelease -newkey update.key      (once: makes a key, prints its public half)
 //
 // Keep the key file private and out of git; whoever has it can sign updates.
@@ -26,7 +26,7 @@ import (
 func main() {
 	keyPath := flag.String("key", "update.key", "the private key file")
 	newKey := flag.String("newkey", "", "make a new key in this file and print its public key")
-	version := flag.String("version", "", "the release's version, like 0.3.0")
+	version := flag.String("version", "", "the release's version, like 0.3.1")
 	out := flag.String("out", ".", "folder to write Pallas-update.json and .sig into")
 	flag.Parse()
 	if *newKey != "" {

@@ -12,7 +12,7 @@
 
 Build (Go, and a C compiler for Windows such as mingw-w64):
 
-    python3 tools/winres.py pallas.ico 0.3.0        # after changing the icon or version
+    python3 tools/winres.py pallas.ico 0.3.1        # after changing the icon or version
     CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" -o Pallas.exe .
 
 `sherpa-onnx-c-api.dll` and `onnxruntime.dll` from the Go module `sherpa-onnx-go-windows` go beside it.

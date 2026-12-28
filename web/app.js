@@ -3,7 +3,7 @@ import {dial, bars, icon, clock} from './dial.js';
 import {player} from './player.js';
 import {look, mix} from './theme.js';
 
-const VERSION = '0.3.0', $ = id => document.getElementById(id), text = $('text'), body = document.body;
+const VERSION = '0.3.1', $ = id => document.getElementById(id), text = $('text'), body = document.body;
 const make = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s !== undefined) e.textContent = s; return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('pallas.' + k); localStorage.setItem('pallas.' + k, v); } catch { return null; } };
 const send = (path, method = 'POST', data) => fetch(path, {method, body: data === undefined ? undefined : data instanceof Blob || data instanceof ArrayBuffer ? data : JSON.stringify(data)});
