@@ -1,0 +1,7 @@
+dist/
+test/sounds/
+test/*.txt
+*.exe
+*.dll
+update.key
+voices.exe

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pallas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#05070b"><meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="belt" aria-hidden="true"></canvas>
+<div id="app">
+  <main id="stage"><div id="face">
+    <img id="rock" src="pallas.webp" alt="" draggable="false"><img id="lit" src="pallas-lit.webp" alt="" draggable="false">
+    <canvas id="bars" aria-hidden="true"></canvas><div id="bezel" aria-hidden="true"></div>
+    <svg id="dial" viewBox="0 0 640 640" role="group" aria-label="Recording"></svg>
+  </div></main>
+  <section id="panel" aria-live="off">
+    <div id="write" class="page">
+      <header><input id="title" type="text" placeholder="Untitled" aria-label="Title" spellcheck="false" maxlength="160"></header>
+      <div id="tools"><button class="btn" id="play" hidden>Play recording</button><button class="btn" id="read">Read aloud</button><button class="btn" id="look">Find</button><i></i><button class="btn" id="copy">Copy</button><button class="btn" id="save">Save as text</button></div>
+      <form id="finder" hidden><input id="fq" type="search" placeholder="Find in this note" aria-label="Find in this note" autocomplete="off"><span id="fn"></span><button type="button" class="icon" id="fup" aria-label="Previous" title="Previous (Shift Enter)"></button><button class="icon" id="fdown" aria-label="Next" title="Next (Enter)"></button><button type="button" class="icon" id="fx" aria-label="Close" title="Close (Esc)"></button></form>
+      <div id="people" hidden></div>
+      <div id="scroll"><div id="text" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Your text" spellcheck="true"></div></div>
+      <div id="player" hidden><button class="icon go" id="pp"></button><span id="pt"></span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Place"><select id="pv" aria-label="Voice"></select><select id="ps" aria-label="Speed"><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1">1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option></select><button class="icon" id="px" aria-label="Close the player" title="Close"></button></div>
+      <footer><span id="count"></span><label class="sw" title="Starts a new paragraph with a name whenever somebody else speaks"><input type="checkbox" id="who"><i></i>Tell voices apart</label><select id="many" aria-label="How many people"><option value="0">Any number</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option></select></footer>
+      <div id="wake" hidden></div>
+    </div>
+    <div id="notes" class="page" hidden><header><h1>Notes</h1></header><div class="in"><input id="find" type="search" placeholder="Search everything you’ve written down" aria-label="Search everything you’ve written down"><div id="pick"><label><input type="checkbox" id="all"> <span id="alln">Select all</span></label><i></i><button class="btn" id="exmany">Export as files</button><button class="btn" id="exone">Export as one file</button></div><div id="list"></div></div></div>
+    <div id="words" class="page" hidden><header><h1>My words</h1></header><div class="in">
+      <p>Names and unusual words. Pallas can’t guess a word it never met, but it can remember what it wrote instead, and correct that every time.</p>
+      <form id="addword"><input id="neww" type="text" placeholder="The word, spelled your way" aria-label="The word, spelled your way" spellcheck="false" maxlength="80" autocomplete="off"><button class="btn main">Add</button></form>
+      <div id="wlist"></div></div></div>
+    <div id="settings" class="page" hidden><header><h1>Settings</h1></header><div class="in">
+      <h2>Microphone</h2><select id="mic" aria-label="Microphone"></select><button class="link" id="privacy">Windows’ microphone settings</button>
+      <h2>Reading aloud</h2><p id="voicenote"></p><div id="voices"></div>
+      <h2>Text size</h2><div class="seg" id="size"><button data-v="16">Small</button><button data-v="18.5">Medium</button><button data-v="22">Large</button></div>
+      <h2>While you dictate</h2><p>Say “new line” or “new paragraph” to start one. Pale words are a first impression; Pallas listens to the whole sentence again when you pause, then settles on the text.</p><p><kbd>Ctrl</kbd> <kbd>Space</kbd> starts and stops the recording. <kbd>Ctrl</kbd> <kbd>F</kbd> finds something in the open note, and <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> in all of them.</p>
+      <h2>New versions</h2><label class="sw2"><input type="checkbox" id="auto"> Get new versions automatically</label><p id="upnote"></p><button class="btn" id="uplook">Look now</button> <button class="btn main" id="upnow" hidden>Restart into it</button>
+      <h2>Private</h2><p>Everything is heard on this PC. No sound and no text is sent anywhere; Pallas only asks GitHub for new versions, and fetches its speech files once. What you dictate isn’t kept as sound. Recordings you open are copied to Pallas’s own folder, so it can play them with the text; deleting the note deletes the copy too, the next time Pallas starts.</p>
+      <h2>About</h2><p id="about"></p></div></div>
+  </section>
+  <nav id="tabs" aria-label="Pallas"></nav>
+</div>
+<div id="teach" hidden></div>
+<div id="drop" hidden><p>Drop it here and Pallas writes it down</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="audio/*,video/mp4,video/webm,.mp3,.wav,.flac,.m4a,.aac,.ogg,.opus,.wma,.mp4,.webm" multiple hidden>
+<script type="module" src="app.js"></script>
+</body></html>
