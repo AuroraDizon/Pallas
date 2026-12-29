@@ -10,13 +10,14 @@ button,input,select{font:inherit;color:inherit}button{background:none;border:0;c
 :focus{outline:none}:focus-visible{outline:2px solid var(--ice);outline-offset:2px;border-radius:8px}
 ::selection{background:color-mix(in srgb,var(--ice) 35%,transparent)}
 #belt{position:fixed;inset:0;width:100%;height:100%}
+#belt,#stone,#rock,#lit{transition:opacity .4s,filter .4s}.dark #belt{opacity:.45}.dark :is(#stone,#rock,#lit){filter:brightness(.68)}#darkmode{margin-bottom:14px}
 #app{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) auto 84px}
 /* ---- Pallas and its ring */
 #stage{position:relative;container-type:size;user-select:none;-webkit-user-select:none}
 #face{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,98cqh,860px);aspect-ratio:1}
 #rock,#lit{position:absolute;left:21.4%;top:21.4%;width:57.2%;height:57.2%;pointer-events:none}
 #stone{position:absolute;left:21.4%;top:21.4%;width:57.2%;height:57.2%;border-radius:50%;cursor:grab;touch-action:none}#stone.held{cursor:grabbing}
-#lit{opacity:0;transition:opacity 1.8s ease}.listening #lit{opacity:1}
+#lit{opacity:0;transition:opacity 1.8s ease,filter .4s}.listening #lit{opacity:1}
 #bars,#dial{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 #bezel{position:absolute;inset:20.6%;border-radius:50%;pointer-events:none;background:linear-gradient(var(--ice),var(--ice)),conic-gradient(from 300deg,#f8fbff,#93a6bd 5%,#222c38 12%,#4c5e72 20%,#d5e3f2 27%,#fff 30%,#77899d 36%,#141b24 45%,#27333f 55%,#8ea2b8 62%,#eaf2fa 67%,#637589 74%,#131a22 83%,#43566a 91%,#f8fbff);background-blend-mode:color;--w:clamp(3px,.6cqmin,5px);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w) + .7px));mask:radial-gradient(farthest-side,transparent calc(100% - var(--w)),#000 calc(100% - var(--w) + .7px))}
 #dial .b{pointer-events:auto}#dial text{text-anchor:middle;fill:var(--ink)}

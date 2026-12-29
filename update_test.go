@@ -117,3 +117,19 @@ func TestUpdate(t *testing.T) {
 		t.Error("the switch isn't kept")
 	}
 }
+
+// Somebody may ask for a new version in the first seconds, before the old files are tidied away.
+func TestCleanKeepsWhatWasJustFetched(t *testing.T) {
+	u := newUpdater(t.TempDir(), func() {})
+	u.home = t.TempDir()
+	at := filepath.Join(u.home, "update", "Pallas.exe")
+	for stage, stays := range map[string]bool{"": false, "error": false, "getting": true, "ready": true} {
+		os.MkdirAll(filepath.Dir(at), 0o755)
+		os.WriteFile(at, nil, 0o644)
+		u.Stage = stage
+		u.clean()
+		if _, err := os.Stat(at); (err == nil) != stays {
+			t.Errorf("stage %q: still there %v", stage, err == nil)
+		}
+	}
+}

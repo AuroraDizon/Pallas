@@ -382,7 +382,11 @@ func (u *updater) clean() {
 	for _, n := range updateFiles {
 		os.Remove(filepath.Join(u.home, n+".old"))
 	}
-	os.RemoveAll(filepath.Join(u.home, "update"))
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.Stage == "" || u.Stage == "error" { // not when somebody has already asked for a new version
+		os.RemoveAll(filepath.Join(u.home, "update"))
+	}
 }
 
 func (a *App) serveUpdate(w http.ResponseWriter, r *http.Request) {

@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var appVersion = "0.3.3"
+var appVersion = "0.3.4"
 
 const firstPort = 47971
 
