@@ -1,0 +1,17 @@
+// The stone that turns, the sky and their settings: go build -tags fake -o /tmp/pf . && node test/stone.js OUT
+const {chromium} = require('playwright'), {spawn} = require('child_process'), fs = require('fs'), os = require('os'), out = process.argv[2] || '/tmp/o', d = fs.mkdtempSync(os.tmpdir() + '/pal-');
+let bad = 0; const ok = (n, v, x) => { console.log(v ? 'ok  ' : 'BAD ', n, v ? '' : JSON.stringify(x) ?? ''); if (!v) bad++; };
+(async () => {
+  const p = spawn('/tmp/pf', ['-no-window', '-data', d + '/data', '-documents', d + '/docs']); let url = ''; p.stdout.on('data', b => url += b); while (!url.includes('\n')) await new Promise(r => setTimeout(r, 50));
+  const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']}), g = await b.newPage({viewport: {width: 900, height: 560}}), wait = ms => g.waitForTimeout(ms); g.on('pageerror', e => ok('no error', 0, e.message));
+  await g.addInitScript(() => { window.slowStone = true; }); await g.goto(url.trim()); await g.waitForFunction(() => document.querySelector('#stone').turn, null, {timeout: 15000}); ok('pictures out of the way', await g.evaluate(() => getComputedStyle(document.querySelector('#rock')).visibility === 'hidden'));
+  const at = () => g.evaluate(() => [...document.querySelector('#stone').turn]), far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))), set = async (n, v) => { await g.click('#t-settings'); await g.locator('#looks label', {hasText: n}).locator('input').setChecked(v); };
+  const a0 = await at(); await wait(1500); ok('turns by itself', far(a0, await at()) > .01); await set('turns slowly', false); await wait(300); const a1 = await at(); await wait(700); ok('until told not to', far(a1, await at()) === 0);
+  const q = await g.locator('#stone').boundingBox(), x = q.x + q.width / 2, y = q.y + q.height / 2; await g.mouse.move(x - 30, y); await g.mouse.down(); await g.mouse.move(x + 30, y + 10, {steps: 4}); await g.mouse.up(); const s1 = await at(); await wait(400); const s2 = await at();
+  ok('the mouse turns it', far(a1, s1) > .3, s1); ok('it goes on when let go', far(s1, s2) > .02, [s1, s2]); await wait(200); await g.mouse.dblclick(x, y); await wait(200); ok('a double click brings it back', Math.abs((await at())[0] - .6216) < .001, await at());
+  await g.mouse.move(q.x + 2, q.y + 2); await g.mouse.down(); await g.mouse.move(q.x + 40, q.y + 9); await g.mouse.up(); ok('only the stone itself', Math.abs((await at())[0] - .6216) < .001);
+  await wait(300); await g.locator('#face').screenshot({path: out + '/stone1.png'}); await g.evaluate(() => { const i = [...document.querySelectorAll('.col')].find(c => c.textContent.includes('asteroid')).querySelector('input'); i.value = '#c65a3a'; i.oninput(); i.onchange(); }); await wait(500); await g.locator('#face').screenshot({path: out + '/stone2.png'});
+  await g.reload(); await g.waitForFunction(() => document.querySelector('#stone').turn); await g.click('#t-settings'); ok('its color is kept', await g.evaluate(() => [...document.querySelectorAll('.col')].find(c => c.textContent.includes('asteroid')).querySelector('input').value === '#c65a3a'));
+  await g.evaluate(() => { document.querySelector('#app').style.opacity = 0; document.querySelector('#belt').comet(); }); await wait(8000); await g.screenshot({path: out + '/comet.png'});
+  await b.close(); p.kill(); console.log(bad ? 'NOT GOOD' : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('BAD ', e.message); process.exit(1); });

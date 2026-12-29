@@ -1,16 +1,17 @@
 import {belt} from './belt.js';
+import {stone} from './stone.js';
 import {dial, bars, icon, clock} from './dial.js';
 import {player} from './player.js';
 import {look, mix} from './theme.js';
 
-const VERSION = '0.3.2', $ = id => document.getElementById(id), text = $('text'), body = document.body;
+const VERSION = '0.3.3', $ = id => document.getElementById(id), text = $('text'), body = document.body;
 const make = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s !== undefined) e.textContent = s; return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('pallas.' + k); localStorage.setItem('pallas.' + k, v); } catch { return null; } };
 const send = (path, method = 'POST', data) => fetch(path, {method, body: data === undefined ? undefined : data instanceof Blob || data instanceof ArrayBuffer ? data : JSON.stringify(data)});
 
 let phase = '', notes = [], note, words = [], busy = '' /* '', 'talk', 'ending', 'file', 'say' */, begun = 0, total = 0, sub = '', queue = [], tail = null, spans = new Map(), saving, page = 'write';
 
-const sky = belt($('belt'));
+const sky = belt($('belt')), pallas = stone($('stone'), [$('rock'), $('lit')]);
 const ring = dial($('dial'), k => ({new: () => fresh(true), talk: toggle, open: () => idle() && $('file').click()})[k]());
 const light = bars($('bars'));
 
@@ -120,7 +121,7 @@ function go(p) { page = p; for (const [id] of TABS) { $(id).hidden = id !== p; $
 
 // ---- the dial
 function face() {
-  const on = busy === 'talk'; body.classList.toggle('listening', on || busy === 'say'); ring.talk(on);
+  const on = busy === 'talk'; body.classList.toggle('listening', on || busy === 'say'); pallas?.listening(on || busy === 'say'); ring.talk(on);
   if (!busy && !play.mode) { sub = phase === 'ready' ? 'Ready when you are' : phase === 'waking' ? 'Waking up…' : phase === 'getting' ? 'Getting its hearing' : ''; ring.run(0); ring.time(note?.secs ? clock(note.secs) : '', ''); }
   if (note) ring.text(phase === 'need' || phase === 'getting' ? 'Pallas' : nameOf(note), sub);
   const no = phase !== 'ready'; ring.off('talk', no || busy === 'ending' || busy === 'file' || busy === 'say'); ring.off('open', no || !!busy); ring.off('new', !!busy); $('play').disabled = !!busy; $('read').disabled = !!busy || !note?.text.trim();
@@ -243,7 +244,7 @@ function teach(w, range, q) {
 // ---- settings
 async function micList() { const m = await (await fetch('/_mics')).json(), s = $('mic'), now = keep('mic') || '', all = m.names || []; s.replaceChildren(new Option('Windows’ own choice' + (m.standard ? ` (${m.standard})` : ''), ''), ...all.map(n => new Option(n, n))); if (now && !all.includes(now)) s.append(new Option(now + ' (not connected)', now)); s.value = now; }
 $('mic').onchange = () => keep('mic', $('mic').value); $('privacy').onclick = () => send('/_privacy');
-look({box: $('looks'), make, icon, keep, changed: c => { light.tone(c); const n = parseInt(mix(c.ice, '#8c8c8c', .55).slice(1), 16); sky({night: c.night, rocks: c.rocks, stars: c.stars, haze: [n >> 16, n >> 8 & 255, n & 255].join()}); }});
+look({box: $('looks'), make, icon, keep, changed: c => { light.tone(c); const n = parseInt(mix(c.ice, '#8c8c8c', .55).slice(1), 16); pallas?.tone(c.stone, c.ownStone, c.turns); sky({night: c.night, rocks: c.rocks, stars: c.stars, comets: c.comets, haze: [n >> 16, n >> 8 & 255, n & 255].join()}); }});
 function size(v) { document.documentElement.style.setProperty('--size', v + 'px'); for (const b of $('size').children) b.classList.toggle('on', b.dataset.v === v); } size(keep('size') || '18.5'); $('size').onclick = e => { const v = e.target.dataset.v; if (v) { keep('size', v); size(v); } };
 let told = ''; function updates(u) {
   $('auto').checked = u.auto; $('upnow').hidden = u.stage !== 'ready'; $('uplook').hidden = u.stage === 'ready' || u.stage === 'getting'; $('uplook').disabled = u.stage === 'looking';
