@@ -269,10 +269,6 @@ pallas_parts:
 .section .rdata,"dr"
 1:	.asciz "SherpaOnnxFreeWave"
 .data
-	.quad 1f, __imp_SherpaOnnxGeneratedAudioProgressCallbackWithArg
-.section .rdata,"dr"
-1:	.asciz "SherpaOnnxGeneratedAudioProgressCallbackWithArg"
-.data
 	.quad 1f, __imp_SherpaOnnxGetGitDate
 .section .rdata,"dr"
 1:	.asciz "SherpaOnnxGetGitDate"
@@ -694,8 +690,6 @@ __imp_SherpaOnnxDestroyVoiceActivityDetector:	.quad 0
 __imp_SherpaOnnxFreeMultiChannelWave:	.quad 0
 .globl __imp_SherpaOnnxFreeWave
 __imp_SherpaOnnxFreeWave:	.quad 0
-.globl __imp_SherpaOnnxGeneratedAudioProgressCallbackWithArg
-__imp_SherpaOnnxGeneratedAudioProgressCallbackWithArg:	.quad 0
 .globl __imp_SherpaOnnxGetGitDate
 __imp_SherpaOnnxGetGitDate:	.quad 0
 .globl __imp_SherpaOnnxGetGitSha1
@@ -1039,9 +1033,6 @@ SherpaOnnxFreeMultiChannelWave:	jmp *__imp_SherpaOnnxFreeMultiChannelWave(%rip)
 .globl SherpaOnnxFreeWave
 .def SherpaOnnxFreeWave; .scl 2; .type 32; .endef
 SherpaOnnxFreeWave:	jmp *__imp_SherpaOnnxFreeWave(%rip)
-.globl SherpaOnnxGeneratedAudioProgressCallbackWithArg
-.def SherpaOnnxGeneratedAudioProgressCallbackWithArg; .scl 2; .type 32; .endef
-SherpaOnnxGeneratedAudioProgressCallbackWithArg:	jmp *__imp_SherpaOnnxGeneratedAudioProgressCallbackWithArg(%rip)
 .globl SherpaOnnxGetGitDate
 .def SherpaOnnxGetGitDate; .scl 2; .type 32; .endef
 SherpaOnnxGetGitDate:	jmp *__imp_SherpaOnnxGetGitDate(%rip)
