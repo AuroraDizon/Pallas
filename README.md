@@ -38,9 +38,26 @@ You need 64-bit Windows 10 or 11 and about 2 GB of free memory. A graphics card 
 
 New versions are fetched automatically and take over the next time you close Pallas. You can switch that off in Settings.
 
+## Pallas for Android
+
+<img src="docs/android.jpg" width="260" align="right" alt="Pallas on a phone, showing what people say in large letters">
+
+**It hears the people around you and shows what they say in large letters.** Put the phone on the table and read along.
+
+- The words appear a second or two after they're said, and the screen stays on.
+- Pinch to make the letters larger or smaller. The themes are there too, with a plain black and a paper one.
+- Conversations are kept as text on the phone, to read again, share or delete. The sound is never kept.
+- It doesn't need the internet and has no access to it.
+
+Download **Pallas-Android-0.1.0.apk** from [the newest release](https://github.com/AuroraDizon/Pallas/releases/latest) and open it on a phone or tablet with Android 8 or newer. Android asks whether you allow installing it.
+
+> **Very early version.** It has been tried with recordings, but hardly on real phones yet. It can miss or mishear words, so don't rely on it for anything important. It understands English and doesn't tell voices apart, and new versions have to be downloaded by hand.
+
+<br clear="right">
+
 ## Private
 
-Sound and text stay on your PC. Pallas goes online only to fetch its speech files from Hugging Face and to look for new versions on GitHub. What you dictate isn't kept as sound. Recordings you open are copied into Pallas's own folder so it can play them with the text, and go away when you delete the note.
+Sound and text stay on your PC. Pallas for Windows goes online only to fetch its speech files from Hugging Face and to look for new versions on GitHub. What you dictate isn't kept as sound. Recordings you open are copied into Pallas's own folder so it can play them with the text, and go away when you delete the note.
 
 ## Good to know
 
@@ -49,6 +66,6 @@ Sound and text stay on your PC. Pallas goes online only to fetch its speech file
 
 ## Made with
 
-[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), NVIDIA's Nemotron Speech Streaming and Parakeet TDT, pyannote, TitaNet and Kokoro. [LICENSES.txt](LICENSES.txt) has them all.
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), NVIDIA's Nemotron Speech Streaming and Parakeet TDT, pyannote, TitaNet and Kokoro. The Android app uses [Kroko-ASR](https://huggingface.co/Banafo/Kroko-ASR)'s community model by Banafo (CC BY-SA 4.0). [LICENSES.txt](LICENSES.txt) has them all.
 
-Pallas's own code is under the [MIT License](LICENSE). Pallas.exe also contains eSpeak NG, so the program as a whole is under the [GPL 3](GPL-3.txt). To build it yourself, see [BUILDING.md](BUILDING.md).
+Pallas's own code is under the [MIT License](LICENSE). Pallas.exe and the Android app also contain eSpeak NG, so each of them as a whole is under the [GPL 3](GPL-3.txt). To build it yourself, see [BUILDING.md](BUILDING.md), and [android/](android/README.md) for the phone.
