@@ -6,7 +6,7 @@
 - `learn.go` "My words"; `who.go` who is talking; `words.go` "new line" and "new paragraph"; `notes.go` notes, in `%AppData%\Pallas\notes`, their recordings in `sounds` beside it, and exporting
 - `reader.go` the voices that read aloud (Kokoro, 366 MB, fetched when asked for); `say.go` serving them, with the time of each word, which comes from Pallas listening to its own voice
 - `update.go` new versions: fetched quietly, checked against a signed list, put in place when Pallas is closed; `tools/signrelease` signs one (the private key is never in this folder)
-- `export.go` notes as text, Word and PDF; `print/` the letters of the PDF
+- `export.go` notes as text, Word and PDF; `print/` the letters of the PDF and the picture behind its dark pages (`tools/night.py`)
 - `audio.c`, `audio.go` microphone and sound files, through miniaudio
 - `web/` the window (`player.js` plays recordings and voices along with the text, `theme.js` the colors); its layout and dial come from Europa. `tools/pallas.py` and `tools/belt.py` draw the asteroid, the rocks and the icon
 

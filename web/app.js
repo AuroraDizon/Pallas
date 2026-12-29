@@ -48,7 +48,7 @@ $('copy').onclick = copy;
 const kinds = $('kinds'); $('save').onclick = () => { kinds.hidden = !kinds.hidden; if (!kinds.hidden) kinds.firstChild.focus(); }; const shut = back => { if (!kinds.hidden) { kinds.hidden = true; if (back) $('save').focus(); } };
 document.addEventListener('mousedown', e => { if (!kinds.contains(e.target) && e.target !== $('save')) shut(); }); kinds.onkeydown = e => { const l = [...kinds.children], i = l.indexOf(document.activeElement); if (e.key === 'Escape') shut(true); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } };
 const forFile = n => ({title: nameOf(n), text: n.text.trim(), who: [...Array.from(speakers(n.text), k => 'Speaker ' + k), ...Object.values(n.names || {}).filter(Boolean)]});
-kinds.onclick = async e => { const kind = e.target.dataset.k; if (!kind) return; shut(true); flush(); const r = await send('/_export', 'POST', {kind, notes: [{...forFile(note), text: plain().trim()}]}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
+kinds.onclick = async e => { const kind = e.target.dataset.k; if (!kind) return; shut(true); flush(); const r = await send('/_export', 'POST', {kind, dark: darkPages(), notes: [{...forFile(note), text: plain().trim()}]}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
 
 // ---- searching
 const fold = s => { let o = ''; for (const c of s) { const k = c.normalize('NFD')[0].toLowerCase(); o += k.length === c.length ? k : c; } return o.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"'); };
@@ -63,8 +63,12 @@ function find(n, q) { // the whole phrase counts most, then all of its words
 const picked = new Set(); let shown = [];
 function pickBar() { for (const n of picked) if (!notes.includes(n)) picked.delete(n); const here = shown.filter(n => picked.has(n)).length, k = picked.size, full = shown.length && here === shown.length; $('pick').hidden = !notes.length; $('all').checked = !!full; $('all').indeterminate = !!here && !full; $('all').disabled = !shown.length; $('alln').textContent = k ? `${k} selected` : $('find').value.trim() ? 'Select all found' : 'Select all'; $('exmany').disabled = $('exone').disabled = !k; }
 $('all').onchange = () => { const full = shown.every(n => picked.has(n)); for (const n of shown) full ? picked.delete(n) : picked.add(n); listNotes(); };
-async function exportThem(one) { flush(); const l = notes.filter(n => picked.has(n)).sort((a, b) => a.created - b.created), r = await send('/_export', 'POST', {one, kind: $('kind').value, notes: l.map(forFile)}); if (!r.ok) return toast('It couldn’t be exported: ' + await r.text()); toast(`${l.length === 1 ? 'One note is' : l.length + ' notes are'} in Documents › Pallas › “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); picked.clear(); listNotes(); }
-$('kind').value = keep('kind') || 'docx'; $('kind').onchange = () => keep('kind', $('kind').value);
+async function exportThem(one) { flush(); const l = notes.filter(n => picked.has(n)).sort((a, b) => a.created - b.created), r = await send('/_export', 'POST', {one, dark: darkPages(), kind: $('kind').value, notes: l.map(forFile)}); if (!r.ok) return toast('It couldn’t be exported: ' + await r.text()); toast(`${l.length === 1 ? 'One note is' : l.length + ' notes are'} in Documents › Pallas › “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); picked.clear(); listNotes(); }
+$('kind').value = keep('kind') || 'docx'; $('kind').onchange = () => { keep('kind', $('kind').value); showDark(); };
+// PDFs with dark pages: one choice, kept, shown in both places.
+function darkPages() { return keep('darkpdf') === '1'; }
+function showDark() { $('darkpdf').setAttribute('aria-checked', darkPages()); $('darkbox').checked = darkPages(); $('darkpages').hidden = $('kind').value !== 'pdf'; }
+$('darkpdf').onclick = $('darkbox').onchange = () => { keep('darkpdf', darkPages() ? '0' : '1'); showDark(); }; showDark();
 $('exmany').onclick = () => exportThem(false); $('exone').onclick = () => exportThem(true);
 function listNotes() {
   const q = $('find').value.trim(), box = $('list'); box.replaceChildren();

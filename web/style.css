@@ -83,3 +83,5 @@ h3{font:600 13.5px Inter,"Segoe UI",sans-serif;margin:18px 0 8px;color:var(--sof
 .opt{display:flex;align-items:center;gap:14px;margin:12px 0}.opt span{min-width:170px}.opt input{width:200px}#looks .sw2{margin:10px 0}#looks>.btn{margin-top:8px}
 #kinds{position:absolute;right:18px;top:104px;z-index:5;display:grid;gap:2px;padding:6px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line),0 14px 40px rgba(0,0,0,.5)}#kinds button{padding:9px 16px;border-radius:9px;text-align:left}#kinds button:hover,#kinds button:focus-visible{background:color-mix(in srgb,var(--ice) 15%,transparent)}#pick select{height:33px;font-size:13.5px}
 .link2{color:var(--ice)}
+#darkpdf{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);border-radius:0 0 9px 9px!important}#darkpdf i{width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--soft);pointer-events:none}#darkpdf[aria-checked=true] i{background:var(--ice);box-shadow:inset 0 0 0 2.5px var(--panel),0 0 0 1.5px var(--ice)}
+#pick #darkpages{order:9;flex-basis:100%;justify-content:flex-end;font-size:13.5px}#pick #darkpages[hidden]{display:none}

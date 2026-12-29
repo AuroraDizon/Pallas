@@ -368,12 +368,13 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, p string) {
 			Notes []exported
 			Kind  string
 			One   bool
+			Dark  bool
 		}
 		if json.NewDecoder(io.LimitReader(r.Body, 256<<20)).Decode(&v) != nil || len(v.Notes) == 0 {
 			http.Error(w, "unreadable", 400)
 			return
 		}
-		at, err := a.notes.export(v.Notes, v.Kind, v.One)
+		at, err := a.notes.export(v.Notes, v.Kind, v.One, v.Dark)
 		if err != nil {
 			fail(w, err)
 			return

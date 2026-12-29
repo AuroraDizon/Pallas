@@ -18,7 +18,7 @@ Pallas is named after 2 Pallas, one of the largest bodies in the asteroid belt. 
 - **Reads to you.** Thirteen natural voices, American and British, read a note or just the part you select.
 - **Who is talking.** Pallas can tell voices apart. Give each speaker a name once.
 - **Learns your words.** Teach it names and unusual words, by typing them or by correcting the text.
-- **Finds it again.** Search everything you've written down, and save the notes you choose, or all of them, as Word, PDF or plain text.
+- **Finds it again.** Search everything you've written down, and save the notes you choose, or all of them, as Word, PDF or plain text. PDFs can have dark pages with light text.
 - **Looks the way you like.** Eleven themes, any color of your own, and an asteroid you can turn with the mouse.
 
 | | |

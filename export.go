@@ -29,11 +29,14 @@ var printFont []byte
 //go:embed print/literata-bold.ttf
 var printBold []byte
 
+//go:embed print/night.jpg
+var printNight []byte // behind the pages of a dark PDF
+
 var badName = regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]+`)
 var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)`)
 
 // save writes one file into the folder, beside an older one rather than over it.
-func save(folder, title, kind string, l []exported) (string, error) {
+func save(folder, title, kind string, dark bool, l []exported) (string, error) {
 	var b []byte
 	var err error
 	switch kind {
@@ -42,7 +45,7 @@ func save(folder, title, kind string, l []exported) (string, error) {
 	case "docx":
 		b, err = asWord(l)
 	case "pdf":
-		b, err = asPDF(title, l)
+		b, err = asPDF(title, dark, l)
 	default:
 		err = errors.New("unknown kind of file")
 	}
@@ -83,13 +86,13 @@ func save(folder, title, kind string, l []exported) (string, error) {
 }
 
 // export writes several notes at once: each its own file in a new folder, or all in a single file.
-func (n notes) export(l []exported, kind string, one bool) (string, error) {
+func (n notes) export(l []exported, kind string, one, dark bool) (string, error) {
 	if len(l) == 1 {
-		return save(n.docs, l[0].Title, kind, l)
+		return save(n.docs, l[0].Title, kind, dark, l)
 	}
 	name := "Pallas export " + time.Now().Format("2006-01-02 15.04")
 	if one {
-		return save(n.docs, name, kind, l)
+		return save(n.docs, name, kind, dark, l)
 	}
 	if err := os.MkdirAll(n.docs, 0o755); err != nil {
 		return "", err
@@ -106,7 +109,7 @@ func (n notes) export(l []exported, kind string, one bool) (string, error) {
 		at = filepath.Join(n.docs, fmt.Sprintf("%s (%d)", name, i))
 	}
 	for _, v := range l {
-		if _, err := save(at, v.Title, kind, []exported{v}); err != nil {
+		if _, err := save(at, v.Title, kind, dark, []exported{v}); err != nil {
 			return at, err
 		}
 	}
@@ -201,7 +204,7 @@ func asWord(l []exported) ([]byte, error) {
 	return b.Bytes(), err
 }
 
-func asPDF(title string, l []exported) (out []byte, err error) {
+func asPDF(title string, dark bool, l []exported) (out []byte, err error) {
 	defer func() { // the library gives up loudly on a damaged font
 		if r := recover(); r != nil {
 			out, err = nil, fmt.Errorf("the PDF couldn't be made (%v)", r)
@@ -226,10 +229,21 @@ func asPDF(title string, l []exported) (out []byte, err error) {
 	p.AddUTF8FontFromBytes("text", "B", bold)
 	p.SetMargins(76, 72, 76)
 	p.SetAutoPageBreak(true, 76)
+	ink, names, faint := [3]int{20, 24, 30}, [3]int{20, 24, 30}, [3]int{130, 130, 130}
+	if dark {
+		ink, names, faint = [3]int{238, 244, 251}, [3]int{255, 214, 153}, [3]int{160, 174, 192}
+		o := fpdf.ImageOptions{ImageType: "JPG"}
+		p.RegisterImageOptionsReader("night", o, bytes.NewReader(printNight))
+		p.SetHeaderFunc(func() { // before anything else on every page
+			w, h := p.GetPageSize()
+			p.ImageOptions("night", 0, 0, w, h, false, o, 0, "")
+		})
+	}
+	color := func(c [3]int) { p.SetTextColor(c[0], c[1], c[2]) }
 	p.SetFooterFunc(func() {
 		p.SetY(-48)
 		p.SetFont("text", "", 9)
-		p.SetTextColor(130, 130, 130)
+		color(faint)
 		p.CellFormat(0, 12, fmt.Sprint(p.PageNo()), "", 0, "C", false, 0, "")
 	})
 	flat := func(s string) string {
@@ -243,14 +257,16 @@ func asPDF(title string, l []exported) (out []byte, err error) {
 	for _, v := range l {
 		p.AddPage()
 		p.Bookmark(flat(v.Title), 0, -1)
-		p.SetTextColor(20, 24, 30)
+		color(ink)
 		p.SetFont("text", "B", 20)
 		p.MultiCell(0, 27, flat(v.Title), "", "L", false)
 		p.Ln(14)
 		for _, q := range v.parts() {
 			if q.who != "" {
 				p.SetFont("text", "B", 11.5)
+				color(names)
 				p.Write(18.5, flat(q.who))
+				color(ink)
 			}
 			p.SetFont("text", "", 11.5)
 			for _, s := range q.lines {
