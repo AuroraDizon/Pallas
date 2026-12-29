@@ -2,7 +2,7 @@ package app.solless.pallas;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -32,6 +32,7 @@ public class Main extends Activity implements Listener.Page {
         prefs = getSharedPreferences("pallas", MODE_PRIVATE);
         talks = new Talks(new File(getFilesDir(), "talks"));
         listener = new Listener(getApplicationContext(), this);
+        lastEnd();
         frame = new FrameLayout(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -49,14 +50,28 @@ public class Main extends Activity implements Listener.Page {
         web.loadDataWithBaseURL("https://pallas.invalid/", asset("index.html"), "text/html", "utf-8", null);
     }
 
-    private String asset(String name) {
+    private String asset(String name) { return new String(bytes(name), StandardCharsets.UTF_8); }
+
+    private byte[] bytes(String name) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
         try (InputStream in = getAssets().open(name)) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
             byte[] b = new byte[1 << 16];
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
-            return new String(o.toByteArray(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            return "";
+            listener.note(name + ": " + e);
+        }
+        return o.toByteArray();
+    }
+
+    /** A crash of the engine takes the whole app with it, so the next start tells what happened. */
+    private void lastEnd() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        try {
+            for (ApplicationExitInfo i : getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 3)) {
+                listener.note("ended before: reason " + i.getReason() + ", " + i.getDescription() + ", " + i.getPss() / 1024 + " MB, " + new java.util.Date(i.getTimestamp()));
+            }
+        } catch (RuntimeException e) {
+            listener.note("" + e);
         }
     }
 
@@ -116,6 +131,7 @@ public class Main extends Activity implements Listener.Page {
     @Override public void line(String text) { tell("line", JSONObject.quote(text)); }
 
     @Override public void state(String s) {
+        listener.note(s);
         runOnUiThread(() -> {
             if (s.equals("listening") || s.equals("waking")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -130,8 +146,10 @@ public class Main extends Activity implements Listener.Page {
         tell("loud", Float.toString(v));
     }
 
+    @Override public void hint(String s) { tell("hint", JSONObject.quote(s)); }
+
     /** What the screens can ask for. */
-    private final class Phone {
+    public final class Phone {
         @JavascriptInterface public void listen(boolean on) {
             runOnUiThread(() -> {
                 if (on) {
@@ -168,6 +186,27 @@ public class Main extends Activity implements Listener.Page {
 
         @JavascriptInterface public void permission() {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        }
+
+        @JavascriptInterface public void check() {
+            wanted = false;
+            listener.check(bytes("try.raw"));
+        }
+
+        @JavascriptInterface public void note(String s) { listener.note("page: " + s); }
+
+        @JavascriptInterface public String details() {
+            android.content.pm.PackageInfo web = WebView.getCurrentWebViewPackage();
+            return "Pallas for Android " + version() + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + "), " + String.join(" ", Build.SUPPORTED_ABIS)
+                + "\nWebView " + (web == null ? "?" : web.versionName) + "\nMicrophone allowed: " + (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) + "\n\n" + listener.log;
+        }
+
+        @JavascriptInterface public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "?";
+            }
         }
 
         @JavascriptInterface public String licenses() { return asset("licenses.txt"); }

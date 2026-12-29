@@ -33,3 +33,5 @@ input[type=range]{flex:0 1 56%;min-width:0;accent-color:var(--ice);height:44px}i
 .acts{display:flex;gap:10px;padding:10px 20px 16px;max-width:760px;width:100%;margin:0 auto}.acts button{flex:1;min-height:52px;border-radius:16px;background:var(--panel);font-weight:600}.acts #t-share{background:var(--ice);color:var(--on-ice)}.acts .sure{background:#c23b4a;color:#fff}
 @media(max-height:480px){header{position:fixed;right:0;top:0;z-index:1;padding:4px}h1{display:none}main{padding-right:110px}body{padding-right:0}footer{position:fixed;right:0;bottom:0;top:52px;width:104px;grid-template-columns:1fr;padding:0 6px 8px;align-content:end}#listen{width:84px;height:84px;grid-row:1}#listen img{inset:8px;width:68px;height:68px}.size{height:44px}#bigger{grid-row:2}#smaller{grid-row:3}#say{font-size:13px;text-align:center}}
 @media(min-width:900px) and (min-height:481px){main{padding-inline:max(40px,calc(50vw - 620px))}}
+
+.acts.in-line{padding:14px 0 0}

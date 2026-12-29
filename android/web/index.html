@@ -29,8 +29,17 @@
   <label class="row"><span>Listen as soon as Pallas opens</span><input type="checkbox" id="s-auto"></label>
   <label class="row"><span>Keep the words for later</span><input type="checkbox" id="s-keep"></label>
   <p class="small">Pallas listens only while it is on the screen. The sound is never kept, and this app has no access to the internet, so nothing it hears can leave the phone unless you share it.</p>
+  <h3>If something is wrong</h3>
+  <p class="small">The check lets Pallas hear a recorded voice, without the microphone. The details say what happened, but never what was said.</p>
+  <div class="acts in-line"><button id="to-check">Check Pallas</button><button id="to-details">Copy the details</button></div>
   <h3>About</h3><p class="small">Pallas for Android <b id="version"></b>, by Solless. It understands English.</p>
   <button class="link" id="to-licenses">Licenses</button><pre id="licenses" hidden></pre>
 </div></section>
+<script>
+// If anything goes wrong, say so on the screen.
+function wrong(m) { const n = document.getElementById('notice'); n.hidden = false; n.firstElementChild.textContent = 'Something in Pallas went wrong: ' + m; try { Phone.note(m); } catch (e) {} }
+window.onerror = (m, f, l, c) => { wrong(m + ' (' + l + ':' + c + ')'); };
+if (!window.Phone || !Phone.listen) wrong('the screen can\u2019t reach the microphone. Please install Pallas again.');
+</script>
 <script>/*SCRIPT*/</script>
 </body></html>

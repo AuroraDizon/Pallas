@@ -11,6 +11,16 @@ final class Listener {
         /** "waking", "listening", "stopped", or what went wrong. */
         void state(String s);
         void loud(float v);
+        /** Something worth telling, while listening goes on. */
+        void hint(String s);
+    }
+
+    /** What happened lately, for the details that can be copied. */
+    final StringBuffer log = new StringBuffer();
+
+    void note(String s) {
+        if (log.length() > 6000) log.delete(0, 2000);
+        log.append(new java.text.SimpleDateFormat("HH:mm:ss ", java.util.Locale.US).format(new java.util.Date())).append(s).append('\n');
     }
 
     /** One time of listening. */
@@ -92,20 +102,34 @@ final class Listener {
             }
             if (mic == null) throw new IllegalStateException("the microphone doesn't open");
             mic.startRecording();
+            note("microphone open, source " + mic.getAudioSource() + ", state " + mic.getRecordingState());
             if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) throw new IllegalStateException("another app is using the microphone");
             Gain gain = new Gain();
             short[] s = new short[Ears.BLOCK];
+            int blocks = 0;
+            float most = 0, sound = 0;
             for (int n = 0; t.on; ) {
                 int got = mic.read(s, n, s.length - n);
                 if (got < 0) throw new IllegalStateException("the microphone stopped (" + got + ")");
                 if ((n += got) < s.length) continue;
                 n = 0;
                 float[] a = new float[s.length];
-                for (int i = 0; i < a.length; i++) a[i] = s[i] / 32768f;
+                for (int i = 0; i < a.length; i++) {
+                    a[i] = s[i] / 32768f;
+                    sound = Math.max(sound, Math.abs(a[i]));
+                }
+                most = Math.max(most, sound);
+                if (++blocks % 50 == 0) {
+                    if (blocks == 50 || blocks % 600 == 0) note("loudest so far " + most + ", waiting " + t.heard.size());
+                    // Nothing but zeros is not a quiet room: something keeps the sound from us.
+                    page.hint(sound == 0 ? "silence" : t.heard.size() > 50 ? "slow" : "");
+                    sound = 0;
+                }
                 page.loud(gain.apply(a));
                 if (t.heard.size() < MOST_WAITING) t.heard.add(a);
             }
         } catch (RuntimeException e) {
+            note("microphone: " + e);
             t.fail("Pallas can't hear: " + e.getMessage());
         } finally {
             if (mic != null) mic.release();
@@ -115,7 +139,7 @@ final class Listener {
     private void write(Turn t, Thread before) {
         try {
             if (before != null) before.join();
-            if (ears == null) ears = new Ears(inside ? app.getAssets() : null, speech, 2, page);
+            wake();
             if (t.on && latest(t)) page.state("listening");
             while (t.on || !t.heard.isEmpty()) {
                 float[] a = t.heard.poll(100, TimeUnit.MILLISECONDS);
@@ -123,8 +147,52 @@ final class Listener {
             }
             ears.finish();
         } catch (Throwable e) {
+            note("engine: " + e);
             t.fail("The speech engine stopped: " + e);
         }
         if (latest(t)) page.state(t.wrong == null ? "stopped" : t.wrong);
+    }
+
+    private void wake() {
+        if (ears != null) return;
+        long from = System.nanoTime();
+        note("waking the engine");
+        ears = new Ears(inside ? app.getAssets() : null, speech, 2, page);
+        note("engine awake after " + (System.nanoTime() - from) / 1000000 + " ms");
+    }
+
+    /** Lets the engine hear a recorded voice instead of the microphone. */
+    synchronized void check(byte[] pcm) {
+        stop();
+        Turn t = new Turn();
+        Thread before = turn == null ? null : turn.writing;
+        turn = t;
+        page.state("checking");
+        t.writing = new Thread(() -> {
+            try {
+                if (before != null) before.join();
+                wake();
+                Gain gain = new Gain();
+                long from = System.nanoTime();
+                int n = pcm.length / 2 / Ears.BLOCK;
+                for (int b = 0; b < n && t.on; b++) {
+                    float[] a = new float[Ears.BLOCK];
+                    for (int i = 0; i < a.length; i++) {
+                        int at = 2 * (b * a.length + i);
+                        a[i] = (short) (pcm[at] & 255 | pcm[at + 1] << 8) / 32768f;
+                    }
+                    page.loud(gain.apply(a));
+                    ears.hear(a);
+                }
+                ears.finish();
+                note("recorded voice: " + (System.nanoTime() - from) / 1000000 + " ms for " + n / 10f + " s");
+            } catch (Throwable e) {
+                note("engine: " + e);
+                t.fail("The speech engine stopped: " + e);
+            }
+            t.on = false;
+            if (latest(t)) page.state(t.wrong == null ? "checked" : t.wrong);
+        }, "check");
+        t.writing.start();
     }
 }

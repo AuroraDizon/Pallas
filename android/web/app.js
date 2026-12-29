@@ -2,7 +2,7 @@ import {THEMES, mix} from '../../web/theme.js';
 import {icon} from '../../web/dial.js';
 
 const $ = id => document.getElementById(id), make = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; };
-const VERSION = '0.1.0', Phone = window.Phone;
+const Phone = window.Phone;
 const COLORS = {...THEMES, plain: ['Black', '#000000', '#1c1c1c', '#ffffff', '#9ecbff', '#ffe27a'], paper: ['Paper', '#f6f1e6', '#e7dfcd', '#1c1a16', '#23568f', '#a2560b']};
 const LETTERS = {literata: ['Literata', 'Literata,serif'], inter: ['Inter', 'Inter,sans-serif'], phone: ['The phone’s own', 'sans-serif']};
 let set = {theme: 'pallas', size: 38, letters: 'literata', bold: false, auto: true, keep: true};
@@ -38,19 +38,23 @@ function show(t) { // t is the line being said now
 }
 window.live = t => show(t);
 window.line = t => {
+  if (state === 'checking') { checked = true; show(t); return; }
   show(t); liveNow.forEach(p => p.classList.remove('live')); liveNow = []; lines.push(...divide(t));
   while (words.children.length > 600) words.firstChild.remove();
   if (set.keep) { if (!id) id = String(Date.now()); if (!Phone.keep(id, lines.join('\n'))) notice('The phone has no room to keep these words.'); }
 };
 window.loud = v => { document.querySelector('.loud').setAttribute('stroke-dasharray', state === 'listening' ? `${(v * 100).toFixed(0)} 100` : '0 100'); };
 window.state = s => {
-  state = s; const on = s === 'listening' || s === 'waking'; $('listen').setAttribute('aria-pressed', on); $('listen').setAttribute('aria-label', on ? 'Stop listening' : 'Listen'); document.querySelector('.pic').innerHTML = icon(on ? 'pause' : 'mic', 40);
-  $('say').textContent = s === 'listening' ? 'Listening' : s === 'waking' ? 'Waking up' : 'Tap to listen'; if (!on) { loud(0); if (Phone.get('greeted') && !lines.length) $('hello').hidden = false; }
-  if (s === 'refused') notice('Pallas needs the microphone to hear what people say. Tap Pallas to be asked again.'); else if (s === 'blocked') notice('The microphone is switched off for Pallas. Open its settings, then Permissions, Microphone, and choose Allow only while using the app.', true); else notice(on || s === 'stopped' ? '' : s);
+  state = s; const on = s === 'listening' || s === 'waking' || s === 'checking'; $('listen').setAttribute('aria-pressed', on); $('listen').setAttribute('aria-label', on ? 'Stop listening' : 'Listen'); document.querySelector('.pic').innerHTML = icon(on ? 'pause' : 'mic', 40);
+  if (s === 'waking') hinted = ''; $('say').textContent = s === 'listening' ? 'Listening' : s === 'waking' ? 'Waking up' : s === 'checking' ? 'Hearing a recorded voice' : 'Tap to listen'; if (!on) { loud(0); if (Phone.get('greeted') && !words.children.length) $('hello').hidden = false; }
+  if (s === 'refused') notice('Pallas needs the microphone to hear what people say. Tap Pallas to be asked again.'); else if (s === 'blocked') notice('The microphone is switched off for Pallas. Open its settings, then Permissions, Microphone, and choose Allow only while using the app.', true); else if (s === 'checked') notice(checked ? 'The speech engine works: it wrote down the recorded voice. Tap Pallas to listen with the microphone.' : 'The speech engine ran, but wrote nothing down. Please copy the details in Settings and send them to Claude.'); else notice(on || s === 'stopped' ? '' : s + ' The details in Settings can be copied for Claude.');
+  if (s === 'checking') { checked = false; fresh(); }
 };
+let checked = false, hinted = '';
+window.hint = h => { if (h === hinted || state !== 'listening') return; hinted = h; notice(h === 'silence' ? 'The phone gives Pallas only silence. Another app may be using the microphone, or Microphone access is off in the quick settings.' : h === 'slow' ? 'This device is falling behind, so the words come late.' : ''); };
 function notice(t, open) { const n = $('notice'); n.hidden = !t; n.firstElementChild.textContent = t; n.lastElementChild.hidden = !open; }
 $('notice').lastElementChild.onclick = () => Phone.permission();
-$('listen').onclick = () => { const on = $('listen').getAttribute('aria-pressed') !== 'true'; Phone.set('greeted', '1'); if (on && lines.length && Date.now() - ended > 30 * 60e3) fresh(); if (!on) ended = Date.now(); Phone.listen(on); };
+$('listen').onclick = () => { const on = $('listen').getAttribute('aria-pressed') !== 'true'; Phone.set('greeted', '1'); if (state === 'checked') fresh(); if (on && lines.length && Date.now() - ended > 30 * 60e3) fresh(); if (!on) ended = Date.now(); Phone.listen(on); };
 let ended = Date.now(); function fresh() { id = ''; lines = []; liveNow = []; words.replaceChildren(); }
 $('newest').onclick = toEnd;
 
@@ -83,7 +87,9 @@ function looks() {
 for (const [k, [n]] of Object.entries(LETTERS)) $('s-letters').append(new Option(n, k));
 $('s-letters').value = set.letters; $('s-letters').onchange = e => put('letters', e.target.value); $('s-size').oninput = e => size(+e.target.value);
 for (const k of ['bold', 'auto', 'keep']) { $('s-' + k).checked = set[k]; $('s-' + k).onchange = e => put(k, e.target.checked); }
-$('to-licenses').onclick = () => { const l = $('licenses'); if (!l.textContent) l.textContent = Phone.licenses(); l.hidden = !l.hidden; }; $('version').textContent = VERSION;
+$('to-licenses').onclick = () => { const l = $('licenses'); if (!l.textContent) l.textContent = Phone.licenses(); l.hidden = !l.hidden; }; $('version').textContent = Phone.version();
+$('to-check').onclick = () => { shut($('looks')); Phone.set('greeted', '1'); Phone.check(); };
+$('to-details').onclick = () => { Phone.copy(Phone.details()); $('to-details').textContent = 'Copied'; setTimeout(() => { $('to-details').textContent = 'Copy the details'; }, 1500); };
 
 apply(); window.state('stopped'); foot();
 // The first time, the greeting explains itself; after that Pallas can listen at once.

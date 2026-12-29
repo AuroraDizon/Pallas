@@ -49,7 +49,7 @@ New versions are fetched automatically and take over the next time you close Pal
 - Conversations are kept as text on the phone, to read again, share or delete. The sound is never kept.
 - It doesn't need the internet and has no access to it.
 
-Download **Pallas-Android-0.1.0.apk** from [the newest release](https://github.com/AuroraDizon/Pallas/releases/latest) and open it on a phone or tablet with Android 8 or newer. Android asks whether you allow installing it.
+Download **Pallas-Android-0.1.1.apk** from [the newest release](https://github.com/AuroraDizon/Pallas/releases/latest) and open it on a phone or tablet with Android 8 or newer. Android asks whether you allow installing it.
 
 > **Very early version.** It has been tried with recordings, but hardly on real phones yet. It can miss or mishear words, so don't rely on it for anything important. It understands English and doesn't tell voices apart, and new versions have to be downloaded by hand.
 
