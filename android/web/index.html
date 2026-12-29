@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pallas</title>
+<style>/*STYLE*/</style></head>
+<body>
+<header>
+  <h1>Pallas</h1>
+  <button class="icon" id="to-talks" aria-label="Earlier"></button>
+  <button class="icon" id="to-looks" aria-label="Settings"></button>
+</header>
+<main id="page"><div id="hello"><p>Put the phone where it can hear everybody.</p><p>What they say appears here.</p></div><div id="words" aria-live="off"></div></main>
+<button id="newest" hidden>Newest words</button>
+<p id="notice" role="status" hidden><span></span><button hidden>Open settings</button></p>
+<footer>
+  <button class="size" id="smaller" aria-label="Smaller letters">A</button>
+  <button id="listen" aria-label="Listen" aria-pressed="false"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="55"/><circle class="loud" cx="60" cy="60" r="55" pathLength="100" stroke-dasharray="0 100" transform="rotate(90 60 60)"/></svg><img alt="" src="pallas-lit.webp"><span class="pic"></span></button>
+  <button class="size big" id="bigger" aria-label="Larger letters">A</button>
+  <p id="say">Tap to listen</p>
+</footer>
+<section class="sheet" id="talks" hidden><div class="top"><h2>Earlier</h2><button class="icon shut" aria-label="Close"></button></div><div class="in" id="list"></div></section>
+<section class="sheet" id="talk" hidden><div class="top"><button class="icon shut" aria-label="Back"></button><h2></h2></div><div class="in" id="said"></div><div class="acts"><button id="t-share">Share</button><button id="t-copy">Copy</button><button id="t-forget">Delete</button></div></section>
+<section class="sheet" id="looks" hidden><div class="top"><h2>Settings</h2><button class="icon shut" aria-label="Close"></button></div><div class="in">
+  <h3>Reading</h3>
+  <label class="row"><span>Letter size</span><input type="range" id="s-size" min="18" max="110" step="2"></label>
+  <label class="row"><span>Letters</span><select id="s-letters"></select></label>
+  <label class="row"><span>Bold letters</span><input type="checkbox" id="s-bold"></label>
+  <h3>Colors</h3><div id="skies"></div>
+  <h3>Listening</h3>
+  <label class="row"><span>Listen as soon as Pallas opens</span><input type="checkbox" id="s-auto"></label>
+  <label class="row"><span>Keep the words for later</span><input type="checkbox" id="s-keep"></label>
+  <p class="small">Pallas listens only while it is on the screen. The sound is never kept, and this app has no access to the internet, so nothing it hears can leave the phone unless you share it.</p>
+  <h3>About</h3><p class="small">Pallas for Android <b id="version"></b>, by Solless. It understands English.</p>
+  <button class="link" id="to-licenses">Licenses</button><pre id="licenses" hidden></pre>
+</div></section>
+<script>/*SCRIPT*/</script>
+</body></html>

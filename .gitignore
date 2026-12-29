@@ -6,3 +6,6 @@ test/*.txt
 update.key
 voices.exe
 parts/parts.zip
+android/gen/
+android/obj/
+android/out/
