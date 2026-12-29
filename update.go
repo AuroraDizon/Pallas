@@ -39,8 +39,8 @@ const (
 // Another place to look, for trying an update out: go build -ldflags "-X main.tryAPI=http://127.0.0.1:PORT -X main.tryKey=..."
 var tryAPI, tryKey string
 
-// The files an update may replace; the first is the program itself.
-var updateFiles = []string{"Pallas.exe", "sherpa-onnx-c-api.dll", "onnxruntime.dll"}
+// The files an update may replace; the first is the program itself. (Until 0.3.1 two more lay beside it.)
+var updateFiles = []string{"Pallas.exe"}
 
 type updater struct {
 	mu    sync.Mutex

@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-var appVersion = "0.3.1"
+var appVersion = "0.3.2"
 
 const firstPort = 47971
 
@@ -34,15 +34,21 @@ func main() {
 	hint := flag.Float64("hint", float64(hintScore), "with -selftest: how strongly to expect the words in My words")
 	works := flag.Bool("works", false, "only see whether Pallas starts at all (used by updates)")
 	flag.Parse()
-	if *works {
-		return // Windows found every file it needs
-	}
 	own := *dir == ""
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		stopWith("Pallas couldn't find where Windows keeps settings. " + err.Error())
 	}
 	cache = filepath.Join(cache, "Pallas")
+	if err := loadParts(cache); err != nil {
+		if *works {
+			os.Exit(1)
+		}
+		stopWith("Pallas couldn't start its speech engine. " + err.Error())
+	}
+	if *works {
+		return
+	}
 	if own {
 		c, err := os.UserConfigDir()
 		if err != nil {

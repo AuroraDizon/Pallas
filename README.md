@@ -30,8 +30,8 @@ Pallas is named after 2 Pallas, one of the largest bodies in the asteroid belt. 
 
 ## Get it
 
-1. Download the zip from [the newest release](https://github.com/AuroraDizon/Pallas/releases/latest) and unzip it into a folder of your own.
-2. Open **Pallas.exe**. Windows may say it doesn't know the program yet: choose **More info**, then **Run anyway**.
+1. Download **Pallas.exe** from [the newest release](https://github.com/AuroraDizon/Pallas/releases/latest) and put it in a folder of your own. It's the only file you need.
+2. Open it. Windows may say it doesn't know the program yet: choose **More info**, then **Run anyway**.
 3. The first time, Pallas downloads its speech files (1.4 GB). The voices for reading aloud are another 0.4 GB, only if you want them.
 
 You need 64-bit Windows 10 or 11 and about 2 GB of free memory. A graphics card isn't needed. **English only** for now.
@@ -51,4 +51,4 @@ Sound and text stay on your PC. Pallas goes online only to fetch its speech file
 
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), NVIDIA's Nemotron Speech Streaming and Parakeet TDT, pyannote, TitaNet and Kokoro. [LICENSES.txt](LICENSES.txt) has them all.
 
-Pallas's own code is under the [MIT License](LICENSE). The Windows download also contains eSpeak NG, so that download as a whole is under the [GPL 3](GPL-3.txt). To build it yourself, see [BUILDING.md](BUILDING.md).
+Pallas's own code is under the [MIT License](LICENSE). Pallas.exe also contains eSpeak NG, so the program as a whole is under the [GPL 3](GPL-3.txt). To build it yourself, see [BUILDING.md](BUILDING.md).

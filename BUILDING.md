@@ -10,17 +10,17 @@
 - `audio.c`, `audio.go` microphone and sound files, through miniaudio
 - `web/` the window (`player.js` plays recordings and voices along with the text, `theme.js` the colors); its layout and dial come from Europa. `tools/pallas.py` and `tools/belt.py` draw the asteroid, the rocks and the icon
 
-Build (Go, and a C compiler for Windows such as mingw-w64):
+Build (Go, Python 3, and a C compiler for Windows such as mingw-w64), which gives one file, `dist/Pallas.exe`:
 
-    python3 tools/winres.py pallas.ico 0.3.1        # after changing the icon or version
-    CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui" -o Pallas.exe .
+    python3 tools/winres.py pallas.ico 0.3.2        # after changing the icon or version
+    CC=x86_64-w64-mingw32-gcc bash tools/pack.sh
 
-`sherpa-onnx-c-api.dll` and `onnxruntime.dll` from the Go module `sherpa-onnx-go-windows` go beside it.
+The speech engine's two DLLs, from the Go module `sherpa-onnx-go-windows`, go inside Pallas.exe: `tools/parts` packs them, and `parts_windows.go` puts them in `%LocalAppData%\Pallas\engine` and loads them at the start. After a new version of that module, make `parts_windows_amd64.S` again with `tools/stubs.py`.
 
 Test: `go test .`; the window with made-up hearing: `go build -tags fake -o /tmp/pf . && node test/t.js OUT`; real speech: `Pallas.exe -selftest FOLDER -people 0` writes `selftest.txt` into a folder of sound files. The version is in `main.go`, `web/app.js` and the winres command.
 
-A release: tag `vX.Y.Z`, with `Pallas.exe`, the two DLLs, a zip of `dist/Pallas` (made by `tools/pack.sh`), and what this writes:
+A release: tag `vX.Y.Z`, with `Pallas.exe` and the two files this writes:
 
-    go run ./tools/signrelease -key update.key -version X.Y.Z -out dist dist/Pallas/Pallas.exe dist/Pallas/*.dll
+    go run ./tools/signrelease -key update.key -version X.Y.Z -out dist dist/Pallas.exe
 
 A fork puts its own project name and public key at the top of `update.go`.

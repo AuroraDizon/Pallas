@@ -16,6 +16,8 @@ import (
 )
 
 func TestUpdate(t *testing.T) {
+	updateFiles = []string{"Pallas.exe", "sherpa-onnx-c-api.dll", "onnxruntime.dll"} // as it can be with several files
+	defer func() { updateFiles = updateFiles[:1] }()
 	pub, priv, _ := ed25519.GenerateKey(nil)
 	files := map[string]string{"Pallas.exe": "#!/bin/sh\n[ \"$1\" = -works ]\n", "onnxruntime.dll": "same", "sherpa-onnx-c-api.dll": "new hearing"}
 	version, asked := "99.0.0", ""
