@@ -4,7 +4,7 @@
 
 **Dictation for Windows. Say it, or give it a recording, and it writes it down.** Everything is understood on your own PC: no account, no subscription, and nothing you say leaves your computer.
 
-Pallas is named after 2 Pallas, one of the largest bodies in the asteroid belt. It's part of the [Solless solar system](https://auroradizon.github.io) of apps.
+Pallas is named after 2 Pallas, one of the largest bodies in the asteroid belt. It's part of the [Nox Requiem solar system](https://nox-requiem.github.io) of apps.
 
 > **Public beta.** Pallas works, but it's new. Expect rough edges, and please [report what you find](https://github.com/AuroraDizon/Pallas/issues).
 
