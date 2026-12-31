@@ -36,6 +36,17 @@ var badName = regexp.MustCompile(`[<>:"/\\|?*\x00-\x1f]+`)
 var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com\d|lpt\d)(\.|$)`)
 
 // save writes one file into the folder, beside an older one rather than over it.
+func cleanName(title string) string {
+	name := strings.Trim(badName.ReplaceAllString(title, " "), " .")
+	if r := []rune(name); len(r) > 80 {
+		name = strings.TrimSpace(string(r[:80]))
+	}
+	if name == "" || reserved.MatchString(name) {
+		name = strings.TrimSpace("Dictation " + name)
+	}
+	return name
+}
+
 func save(folder, title, kind string, dark bool, l []exported) (string, error) {
 	var b []byte
 	var err error
@@ -52,13 +63,7 @@ func save(folder, title, kind string, dark bool, l []exported) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name := strings.Trim(badName.ReplaceAllString(title, " "), " .")
-	if r := []rune(name); len(r) > 80 {
-		name = strings.TrimSpace(string(r[:80]))
-	}
-	if name == "" || reserved.MatchString(name) {
-		name = strings.TrimSpace("Dictation " + name)
-	}
+	name := cleanName(title)
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return "", err
 	}

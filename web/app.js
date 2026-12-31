@@ -4,7 +4,7 @@ import {dial, bars, icon, clock} from './dial.js';
 import {player} from './player.js';
 import {look, mix} from './theme.js';
 
-const VERSION = '0.3.5', $ = id => document.getElementById(id), text = $('text'), body = document.body;
+const VERSION = '0.4.0', $ = id => document.getElementById(id), text = $('text'), body = document.body;
 const make = (tag, cls, s) => { const e = document.createElement(tag); if (cls) e.className = cls; if (s !== undefined) e.textContent = s; return e; };
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('pallas.' + k); localStorage.setItem('pallas.' + k, v); } catch { return null; } };
 const send = (path, method = 'POST', data) => fetch(path, {method, body: data === undefined ? undefined : data instanceof Blob || data instanceof ArrayBuffer ? data : JSON.stringify(data)});
@@ -45,10 +45,16 @@ $('scroll').addEventListener('mousedown', e => { if (e.target === $('scroll')) {
 addEventListener('pagehide', () => { if (saving && note && !blank(note)) navigator.sendBeacon ? fetch('/_notes', {method: 'PUT', body: JSON.stringify(note), keepalive: note.text.length < 60000}) : 0; });
 async function copy() { try { await navigator.clipboard.writeText(plain().trim()); toast('Copied.'); } catch { toast('Windows didn’t allow copying. Select the text and press Ctrl C.'); } }
 $('copy').onclick = copy;
-const kinds = $('kinds'); $('save').onclick = () => { kinds.hidden = !kinds.hidden; if (!kinds.hidden) kinds.firstChild.focus(); }; const shut = back => { if (!kinds.hidden) { kinds.hidden = true; if (back) $('save').focus(); } };
-document.addEventListener('mousedown', e => { if (!kinds.contains(e.target) && e.target !== $('save')) shut(); }); kinds.onkeydown = e => { const l = [...kinds.children], i = l.indexOf(document.activeElement); if (e.key === 'Escape') shut(true); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } };
+const kinds = $('kinds'); $('save').onclick = () => { kinds.hidden = !kinds.hidden; for (const k of ['sound', 'nosound']) kinds.querySelector(`[data-k=${k}]`).hidden = !note?.sound || !!busy; if (!kinds.hidden) kinds.firstChild.focus(); }; const shut = back => { if (!kinds.hidden) { kinds.hidden = true; if (back) $('save').focus(); } };
+document.addEventListener('mousedown', e => { if (!kinds.contains(e.target) && e.target !== $('save')) shut(); }); kinds.onkeydown = e => { const l = [...kinds.children].filter(x => !x.hidden), i = l.indexOf(document.activeElement); if (e.key === 'Escape') shut(true); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } };
 const forFile = n => ({title: nameOf(n), text: n.text.trim(), who: [...Array.from(speakers(n.text), k => 'Speaker ' + k), ...Object.values(n.names || {}).filter(Boolean)]});
-kinds.onclick = async e => { const kind = e.target.dataset.k; if (!kind) return; shut(true); flush(); const r = await send('/_export', 'POST', {...asKind(kind), notes: [{...forFile(note), text: plain().trim()}]}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
+kinds.onclick = async e => { const kind = e.target.dataset.k; if (!kind) return; shut(true); flush(); if (kind === 'sound') return saveSound(); if (kind === 'nosound') return dropSound(); const r = await send('/_export', 'POST', {...asKind(kind), notes: [{...forFile(note), text: plain().trim()}]}); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); };
+
+// a recording: a copy in Documents, or gone
+async function saveSound() { const r = await send('/_savesound?' + new URLSearchParams({note: note.id, title: nameOf(note)})); if (r.ok) toast(`Saved in Documents › Pallas as “${(await r.json()).name}”.`, 'Show it', () => send('/_show')); else toast('It couldn’t be saved: ' + await r.text()); }
+const box = (title, words, l) => { const d = make('dialog', 'box'), r = make('div', 'r'); d.append(make('h2', '', title), ...[].concat(words).map(w => typeof w === 'string' ? make('p', '', w) : w), r); for (const [t, f, main] of l) { const b = make('button', 'btn' + (main ? ' main' : ''), t); b.onclick = () => { d.close(); f?.(); }; r.append(b); } d.onclose = () => d.remove(); body.append(d); d.showModal(); return d; };
+function dropSound() { const n = note; box('Delete the recording?', 'The text stays. The sound can’t be brought back.', [['Keep it'], ['Delete it', async () => { play.close(); const r = await send('/_sound/' + n.id, 'DELETE'); if (!r.ok) return toast('It couldn’t be deleted.'); n.sound = false; if (n === note) { changed(); face(); } toast('The recording is gone.'); }, true]]); }
+$('bug').onclick = () => { const t = make('input'), w = make('textarea'), a = make('label', '', 'In a few words'), b = make('label', '', 'What happened'); t.type = 'text'; t.maxLength = 100; w.rows = 5; a.append(t); b.append(w); box('Report a bug', [a, b, make('p', '', 'This opens GitHub in your browser with it filled in. Nothing is sent until you press Create there, and you need a free GitHub account. Reports are public, so leave out names and what you dictated.')], [['Cancel'], ['Open on GitHub', () => (t.value.trim() || w.value.trim()) && send('/_bug?' + new URLSearchParams({title: t.value.trim(), body: w.value.trim().slice(0, 3000) + `\n\nPallas ${VERSION} for Windows`})), true]]); t.focus(); };
 
 // ---- searching
 const fold = s => { let o = ''; for (const c of s) { const k = c.normalize('NFD')[0].toLowerCase(); o += k.length === c.length ? k : c; } return o.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"'); };
@@ -126,7 +132,7 @@ function face() {
   if (!busy && !play.mode) { sub = phase === 'ready' ? 'Ready when you are' : phase === 'waking' ? 'Waking up…' : phase === 'getting' ? 'Getting its hearing' : ''; ring.run(0); ring.time(note?.secs ? clock(note.secs) : '', ''); }
   if (note) ring.text(phase === 'need' || phase === 'getting' ? 'Pallas' : nameOf(note), sub);
   const no = phase !== 'ready'; ring.off('talk', no || busy === 'ending' || busy === 'file' || busy === 'say'); ring.off('open', no || !!busy); ring.off('new', !!busy); $('play').disabled = !!busy; $('read').disabled = !!busy || !note?.text.trim();
-  $('who').disabled = $('many').disabled = !!busy; $('many').hidden = !$('who').checked; text.contentEditable = busy === 'file' ? 'false' : 'plaintext-only';
+  $('who').disabled = $('many').disabled = !!busy; $('many').hidden = !$('who').checked; $('rec').disabled = !!busy; text.contentEditable = busy === 'file' ? 'false' : 'plaintext-only';
   text.dataset.hint = no ? '' : busy === 'talk' ? 'Listening…' : busy === 'file' ? '' : 'Press the microphone and start talking, or drop a recording anywhere in this window.';
 }
 setInterval(() => { if (busy === 'talk') ring.time(clock((note.before || 0) + (Date.now() - begun) / 1000), ''); }, 250);
@@ -140,10 +146,10 @@ async function toggle() {
   if (busy || phase !== 'ready') return; play.close(); go('write');
   const sel = getSelection(), inside = sel.rangeCount && text.contains(sel.getRangeAt(0).startContainer), r = inside ? sel.getRangeAt(0).cloneRange() : null;
   const known = Math.max(0, ...speakers(note.text), ...Object.keys(note.names || {}).map(Number));
-  busy = 'talk'; begun = Date.now(); note.before = note.secs || 0; sub = 'Listening'; face();
+  busy = 'talk'; begun = Date.now(); note.before = note.secs || 0; sub = $('rec').checked ? 'Listening and recording' : 'Listening'; body.classList.toggle('recording', $('rec').checked); face();
   // the words go where the cursor is
   tail = make('span'); if (r) { r.collapse(false); r.insertNode(tail); } else text.append(tail);
-  const a = await send('/_talk?' + new URLSearchParams({mic: keep('mic') || '', people: people(), note: note.id, known}));
+  const a = await send('/_talk?' + new URLSearchParams({mic: keep('mic') || '', people: people(), note: note.id, known, rec: $('rec').checked ? '1' : ''}));
   if (!a.ok) { const why = (await a.text()).trim(); busy = ''; tail.remove(); tail = null; text.normalize(); face(); return micTrouble(why); }
 }
 function micTrouble(why) { why === 'blocked' ? toast('Windows doesn’t let Pallas use the microphone.', 'Open that setting', () => send('/_privacy'), true) : why === 'none' ? toast('No microphone was found. Plug one in and try again.') : toast('The microphone couldn’t be opened. Another program may be using it, or choose a different one.', 'Settings', () => go('settings'), true); }
@@ -195,7 +201,7 @@ function paintNames(s) {
 function swap(from, to, whole) { let n = 0; const walk = document.createTreeWalker(text, 4), l = []; while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.live')) l.push(walk.currentNode); for (const t of l) { const s = t.data.replace(from, (...a) => { n++; return whole ? to(...a) : to; }); if (s !== t.data) t.data = s; } return n; }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function rename(n, i) { const old = note.names?.[n] || 'Speaker ' + n, now = i.value.replace(/[:\n]/g, ' ').trim() || 'Speaker ' + n; i.value = now; if (now === old) return; swap(new RegExp(`(^|\\n)${esc(old)}: `, 'g'), (m, a) => `${a}${now}: `, true); (note.names ||= {})[n] = now === 'Speaker ' + n ? '' : now; changed(); }
-$('who').checked = keep('who') === '1'; $('many').value = keep('many') || '0'; $('who').onchange = () => { keep('who', $('who').checked ? '1' : '0'); face(); }; $('many').onchange = () => keep('many', $('many').value);
+$('who').checked = keep('who') === '1'; $('many').value = keep('many') || '0'; $('who').onchange = () => { keep('who', $('who').checked ? '1' : '0'); face(); }; $('many').onchange = () => keep('many', $('many').value); $('rec').checked = keep('rec') === '1'; $('rec').onchange = () => { keep('rec', $('rec').checked ? '1' : '0'); if ($('rec').checked) toast('What you dictate from now on is also kept as sound, on this PC.'); };
 
 // ---- my words
 async function putWords() { const r = await send('/_words', 'PUT', words); if (!r.ok) { toast('Your words couldn’t be saved.'); return false; } words = await (await fetch('/_words')).json(); if (page === 'words') listWords(); return true; }
@@ -250,8 +256,11 @@ function size(v) { document.documentElement.style.setProperty('--size', v + 'px'
 let told = ''; function updates(u) {
   $('auto').checked = u.auto; $('upnow').hidden = u.stage !== 'ready'; $('uplook').hidden = u.stage === 'ready' || u.stage === 'getting'; $('uplook').disabled = u.stage === 'looking';
   $('upnote').textContent = u.stage === 'ready' ? `Pallas ${u.to} is here. It takes over the next time you close Pallas.` : u.stage === 'getting' ? `Getting Pallas ${u.to}: ${u.pct}%` : u.stage === 'looking' ? 'Looking…' : u.stage === 'error' ? u.err : `You have Pallas ${VERSION}. ` + (u.auto ? 'A new one is fetched quietly and takes over when you close Pallas.' : 'Pallas only looks for a new one when you press the button.');
-  if (u.stage === 'ready' && told !== u.to) { told = u.to; if (!busy) toast(`Pallas ${u.to} takes over the next time you close Pallas.`, 'Restart now', restart, true); }
+  if (u.stage === 'ready' && told !== u.to) { told = u.to; offerNew(u.to); }
+  $('newver').textContent = u.stage === 'ready' ? `Update to ${u.to}` : u.stage === 'getting' ? `Getting ${u.to}: ${u.pct}%` : u.stage === 'looking' ? 'Looking…' : 'Check for updates'; $('newver').classList.toggle('news', u.stage === 'ready'); $('newver').disabled = u.stage === 'looking' || u.stage === 'getting'; upNow = u;
 }
+let upNow = {}; function offerNew(v) { if (busy || document.querySelector('dialog[open]')) return setTimeout(() => offerNew(v), 3000); box(`Pallas ${v} is here`, 'It’s fetched and checked already. It takes over when you close Pallas, or right now: Pallas closes and opens again, and everything is saved first.', [['Later'], ['Update now', restart, true]]); }
+$('newver').onclick = () => upNow.stage === 'ready' ? offerNew(upNow.to) : $('uplook').onclick();
 async function restart() { flush(); const r = await send('/_update?do=now'); if (!r.ok) toast('Pallas is busy. It’ll update when you close it.'); }
 $('auto').onchange = () => send('/_update?do=' + ($('auto').checked ? 'on' : 'off')); $('upnow').onclick = restart;
 $('uplook').onclick = async () => { const r = await send('/_update?do=look'), u = r.ok && await r.json(); if (u && !u.stage) toast('You have the newest Pallas.'); };
@@ -280,7 +289,8 @@ function on(e) {
     case 'done': settle(e); break;
     case 'deaf': toast('Pallas hears complete silence. The microphone may be muted, or blocked by Windows.', 'Microphone settings', () => send('/_privacy'), true); break;
     case 'lost': toast('The microphone was disconnected. Everything until then is written down.', null, null, true); break;
-    case 'hushed': if (busy !== 'talk' && busy !== 'ending') break; for (const s of spans.values()) s.replaceWith(s.textContent); spans.clear(); if (tail?.nodeType === 1) tail.remove(); tail = null; note.secs = Math.round((note.before || 0) + (Date.now() - begun) / 1000); delete note.before; busy = ''; light(null); text.normalize(); changed(); face(); break;
+    case 'hushed': if (busy !== 'talk' && busy !== 'ending') break; for (const s of spans.values()) s.replaceWith(s.textContent); spans.clear(); if (tail?.nodeType === 1) tail.remove(); tail = null; note.secs = Math.round((note.before || 0) + (Date.now() - begun) / 1000); delete note.before; busy = ''; light(null); text.normalize(); body.classList.remove('recording'); if (e.text === 'kept') note.sound = true; changed(); face();
+      if (e.text === 'kept') toast('The recording is kept with this note. “Play recording” lights up each word as it’s said.', 'Save a copy', saveSound, true); if (e.text === 'other') toast('This note already has a recording that was opened, so what you said just now is only written down. Start a new note to record.', null, null, true); if (e.text === 'failed') toast('The sound couldn’t be kept. The disk may be full. The words are all here.', null, null, true); break;
     case 'file': { const low = near(); if (e.text) { const s = plain(); text.append((!s || /^\n/.test(e.text) || /\n$/.test(s) ? '' : e.para ? '\n\n' : ' ') + (s ? e.text : e.text.replace(/^\n+/, ''))); text.normalize(); } total = e.of; note.secs = Math.round(e.of); sub = 'Writing it down'; ring.run(e.at / e.of); ring.time(clock(e.at), clock(e.of)); follow(low); changed(); break; }
     case 'voices': sub = 'Telling the voices apart'; ring.text(nameOf(note), sub); break;
     case 'again': text.textContent = e.text; $('scroll').scrollTop = 0; changed(); break;

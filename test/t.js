@@ -1,9 +1,9 @@
 // The window with made-up hearing: go build -tags fake -o /tmp/pf . && node test/t.js OUT
 const {chromium} = require('playwright'), {spawn} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const out = process.argv[2] || '/tmp/o'; fs.mkdirSync(out, {recursive: true}); const d = fs.mkdtempSync(os.tmpdir() + '/pal-');
+const T3 = process.env.T3 || '/tmp/t.mp3', out = process.argv[2] || '/tmp/o'; fs.mkdirSync(out, {recursive: true}); const d = fs.mkdtempSync(os.tmpdir() + '/pal-');
 let bad = 0; const ok = (n, v, x) => { console.log(v ? 'ok  ' : 'BAD ', n, v ? '' : x ?? ''); if (!v) bad++; };
 (async () => {
-  const p = spawn('/tmp/pf', ['-no-window', '-data', d + '/data', '-documents', d + '/docs', '-pretend-mic', '/tmp/t.mp3']); let url = ''; p.stdout.on('data', b => url += b); while (!url.includes('\n')) await new Promise(r => setTimeout(r, 50));
+  const p = spawn(process.env.PF || '/tmp/pf', ['-no-window', '-data', d + '/data', '-documents', d + '/docs', '-pretend-mic', T3]); let url = ''; p.stdout.on('data', b => url += b); while (!url.includes('\n')) await new Promise(r => setTimeout(r, 50));
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 1280, height: 800}, permissions: ['clipboard-read', 'clipboard-write']}), g = await c.newPage(); g.on('pageerror', e => ok('no error', 0, e.message)); g.on('console', m => m.type() === 'error' && !/415|409/.test(m.text()) && ok('console', 0, m.text()));
   const T = () => g.evaluate(() => document.querySelector('#text').textContent), wait = ms => g.waitForTimeout(ms), idle = () => g.waitForFunction(() => document.querySelector('#d-talk').getAttribute('aria-disabled') === 'false' && !document.body.classList.contains('listening'), null, {timeout: 20000});
   await g.goto(url.trim()); await idle(); await wait(700); await g.screenshot({path: out + '/1.png'});
@@ -11,7 +11,7 @@ let bad = 0; const ok = (n, v, x) => { console.log(v ? 'ok  ' : 'BAD ', n, v ? '
   // at the cursor
   await g.click('#d-new'); await g.fill('#title', 'Middle'); await g.click('#text'); await g.keyboard.type('Before after'); for (let i = 0; i < 6; i++) await g.keyboard.press('ArrowLeft'); await g.click('#d-talk'); await wait(1800); await g.click('#d-talk'); await idle(); ok('goes in at the cursor', /^Before The .* after$/.test(await T()), await T());
   // speakers
-  await g.click('#d-new'); await g.click('.sw'); await g.setInputFiles('#file', {name: 'Captain’s log.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync('/tmp/t.mp3')}); await g.waitForSelector('#people input'); await idle(); ok('speakers', (await T()).startsWith('Speaker 1: '), await T()); ok('title from the file', await g.inputValue('#title') === 'Captain’s log');
+  await g.click('#d-new'); await g.click('.sw'); await g.setInputFiles('#file', {name: 'Captain’s log.mp3', mimeType: 'audio/mpeg', buffer: fs.readFileSync(T3)}); await g.waitForSelector('#people input'); await idle(); ok('speakers', (await T()).startsWith('Speaker 1: '), await T()); ok('title from the file', await g.inputValue('#title') === 'Captain’s log');
   await g.fill('#people input >> nth=0', 'Wren'); await g.keyboard.press('Enter'); ok('renamed', (await T()).startsWith('Wren: ') && !(await T()).includes('Speaker 1'), await T()); await wait(300); await g.screenshot({path: out + '/3.png'});
   await g.click('#d-talk'); await wait(2500); await g.click('#d-talk'); await idle(); ok('new speakers after the known ones', /Speaker 3: /.test(await T()), await T()); 
   // teach; Edge's own spelling pop-up must stay away from the words

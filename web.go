@@ -347,6 +347,24 @@ func (a *App) serve(w http.ResponseWriter, r *http.Request, p string) {
 		} else if err := os.Remove(a.notes.path(id)); err != nil && !os.IsNotExist(err) {
 			fail(w, err)
 		}
+	case p == "/_savesound" && post:
+		at, err := a.notes.saveSound(r.URL.Query().Get("note"), r.URL.Query().Get("title"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		a.mu.Lock()
+		a.lastSaved = at
+		a.mu.Unlock()
+		reply(w, map[string]string{"name": filepath.Base(at)})
+	case p == "/_bug" && post:
+		openWeb("https://github.com/" + project + "/issues/new?title=" + url.QueryEscape(r.URL.Query().Get("title")) + "&body=" + url.QueryEscape(r.URL.Query().Get("body")))
+	case strings.HasPrefix(p, "/_sound/") && r.Method == "DELETE":
+		if id := p[8:]; !goodID.MatchString(id) {
+			http.Error(w, "bad name", 400)
+		} else if err := a.notes.dropSound(id); err != nil {
+			fail(w, err)
+		}
 	case strings.HasPrefix(p, "/_sound/") || strings.HasPrefix(p, "/_times/"):
 		id := p[8:]
 		at := ""
@@ -424,14 +442,31 @@ func (a *App) startTalk(q url.Values) error {
 		who = a.company
 		who.most, who.now = people, 0
 	}
-	t := startDictation(e, src, a.words.fix, who, func(v event) { a.say(v) })
+	var tp *tape
+	kept := ""
+	var keep func([]word)
+	if q.Get("rec") == "1" {
+		if tp, err = a.notes.tape(q.Get("note")); err == errOtherSound {
+			kept = "other"
+		} else if err != nil {
+			kept = "failed"
+		} else {
+			src, keep = taped{src, tp}, tp.heard
+		}
+	}
+	t := startDictation(e, src, a.words.fix, who, keep, func(v event) { a.say(v) })
 	a.talk = t
 	go func() {
 		<-t.done
+		if tp != nil {
+			if kept = "kept"; tp.close() != nil {
+				kept = "failed"
+			}
+		}
 		a.mu.Lock()
 		a.talk = nil
 		a.mu.Unlock()
-		a.say(event{K: "hushed"})
+		a.say(event{K: "hushed", Text: kept})
 	}()
 	return nil
 }

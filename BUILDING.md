@@ -12,7 +12,7 @@
 
 Build (Go, Python 3, and a C compiler for Windows such as mingw-w64), which gives one file, `dist/Pallas.exe`:
 
-    python3 tools/winres.py pallas.ico 0.3.5        # after changing the icon or version
+    python3 tools/winres.py pallas.ico 0.4.0        # after changing the icon or version
     CC=x86_64-w64-mingw32-gcc bash tools/pack.sh
 
 The speech engine's two DLLs, from the Go module `sherpa-onnx-go-windows`, go inside Pallas.exe: `tools/parts` packs them, and `parts_windows.go` puts them in `%LocalAppData%\Pallas\engine` and loads them at the start. After a new version of that module, make `parts_windows_amd64.S` again with `tools/stubs.py`.

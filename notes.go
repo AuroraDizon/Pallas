@@ -37,6 +37,7 @@ func (n notes) all() []note {
 	for _, f := range fs {
 		var v note
 		if b, err := os.ReadFile(f); err == nil && json.Unmarshal(b, &v) == nil && goodID.MatchString(v.ID) {
+			v.Sound = v.Sound || n.sound(v.ID) != "" // also when the PC went off in the middle of a recording
 			out = append(out, v)
 		}
 	}

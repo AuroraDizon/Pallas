@@ -99,7 +99,7 @@ func selftest(dir, speech string, people int) {
 		if people >= 0 {
 			who = &company{most: people}
 		}
-		d = startDictation(e, src, wl.fix, who, func(v event) {
+		d = startDictation(e, src, wl.fix, who, nil, func(v event) {
 			mu.Lock()
 			defer mu.Unlock()
 			if v.K == "live" && v.Loose != "" {

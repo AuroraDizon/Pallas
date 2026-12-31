@@ -19,3 +19,4 @@ func showInFolder(p string)                { fmt.Println("show", p) }
 func showError(s string)                   { fmt.Fprintln(os.Stderr, s) }
 func quiet(*exec.Cmd)                      {}
 func openSettings(p string)                { fmt.Println("settings", p) }
+func openWeb(string) {}

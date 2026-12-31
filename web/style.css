@@ -84,3 +84,7 @@ h3{font:600 13.5px Inter,"Segoe UI",sans-serif;margin:18px 0 8px;color:var(--sof
 #kinds{position:absolute;right:18px;top:104px;z-index:5;display:grid;gap:2px;padding:6px;border-radius:14px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line),0 14px 40px rgba(0,0,0,.5)}#kinds button{padding:9px 16px;border-radius:9px;text-align:left}#kinds button:hover,#kinds button:focus-visible{background:color-mix(in srgb,var(--ice) 15%,transparent)}#pick select{height:33px;font-size:13.5px}
 .link2{color:var(--ice)}
 #how{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+#top{position:absolute;left:16px;top:16px;z-index:3;display:flex;gap:8px;-webkit-app-region:no-drag}#top .btn{min-height:33px;padding:4px 13px;font-size:13.5px}#top .news{background:color-mix(in srgb,var(--ice) 34%,transparent);color:var(--hi)}footer .sw+select+.sw,footer .sw:last-child{margin-left:4px}
+dialog.box{border:0;border-radius:18px;padding:22px 26px;width:min(460px,92vw);color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.6);font:inherit}dialog.box::backdrop{background:rgba(0,0,0,.45)}dialog.box h2{margin:0 0 10px}dialog.box label{display:block;margin:10px 0;color:var(--soft)}dialog.box :is(input,textarea){width:100%;box-sizing:border-box;margin-top:4px}dialog.box .r{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.recording #rec~i,.recording label:has(#rec){color:#ff9a8a}
+#toast{left:16px!important;right:auto!important;bottom:16px!important;top:auto!important;max-width:min(460px,calc(50vw - 60px))}

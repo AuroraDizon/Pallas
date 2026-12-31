@@ -36,6 +36,7 @@ type event struct {
 // whole, so a pause in the middle of a sentence doesn't leave a full stop there.
 type passage struct {
 	id    int
+	start int // where in the whole dictation its sound begins, in samples
 	audio []float32
 	firm  string
 	loose string
@@ -44,6 +45,7 @@ type passage struct {
 
 type again struct {
 	p      *passage
+	start  int
 	audio  []float32
 	round  int
 	backup string // what was heard live
@@ -62,20 +64,22 @@ type dictation struct {
 
 	mu     sync.Mutex
 	nextID int
+	heard  int          // samples listened to so far
+	keep   func([]word) // nil, or wants to know when each word was said
 	jobs   chan again
 }
 
 func (d *dictation) end() { d.once.Do(func() { close(d.stop) }) }
 
-func startDictation(e *engine, src source, fix func(string) string, who *company, tell func(event)) *dictation {
-	d := &dictation{e: e, src: src, tell: tell, fix: fix, who: who, stop: make(chan struct{}), done: make(chan struct{}), jobs: make(chan again, 1000)}
+func startDictation(e *engine, src source, fix func(string) string, who *company, keep func([]word), tell func(event)) *dictation {
+	d := &dictation{e: e, src: src, tell: tell, fix: fix, who: who, keep: keep, stop: make(chan struct{}), done: make(chan struct{}), jobs: make(chan again, 1000)}
 	go d.run()
 	return d
 }
 
 func (d *dictation) begin(audio []float32) *passage {
-	d.nextID++
-	return &passage{id: d.nextID, audio: audio}
+	d.nextID++ // audio is always the last of what was heard
+	return &passage{id: d.nextID, start: d.heard - len(audio), audio: audio}
 }
 
 func (d *dictation) show(p *passage) {
@@ -86,7 +90,7 @@ func (d *dictation) show(p *passage) {
 func (d *dictation) listenAgain(p *passage, last bool) {
 	p.firm, p.loose = join(p.firm, p.loose), ""
 	p.round++
-	d.jobs <- again{p, append([]float32(nil), p.audio...), p.round, p.firm, last}
+	d.jobs <- again{p, p.start, append([]float32(nil), p.audio...), p.round, p.firm, last}
 }
 
 func (d *dictation) refine(finished chan struct{}) {
@@ -108,6 +112,13 @@ func (d *dictation) refine(finished chan struct{}) {
 		}
 		if j.last && d.who != nil {
 			t = d.who.label(d.e, j.audio, ws, t)
+		}
+		if j.last && d.keep != nil {
+			said := make([]word, len(ws))
+			for i, w := range ws {
+				said[i] = word{w.at + float64(j.start)/rate, w.s}
+			}
+			d.keep(said)
 		}
 		d.mu.Lock()
 		if j.last {
@@ -254,6 +265,7 @@ loop:
 			said := l.hear(a)
 			d.mu.Lock()
 			p.audio = append(p.audio, a...)
+			d.heard += n
 			if said != "" {
 				quiet = 0
 				if said != p.loose {
@@ -266,6 +278,7 @@ loop:
 			}
 			if !open && len(p.audio) > lead+rate { // nothing said yet: keep only the last moments
 				p.audio = tail(p.audio, lead)
+				p.start = d.heard - len(p.audio)
 			}
 			switch {
 			case l.paused():
