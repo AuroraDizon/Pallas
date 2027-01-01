@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.png" width="180" alt="Pallas's logo: a cratered blue-gray asteroid"></p>
+<p align="center"><img src="docs/logo.png" width="180" alt="Pallas's logo: a cratered asteroid in a ring of light blue silver"></p>
 
 # Pallas
 
